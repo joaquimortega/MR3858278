@@ -36,3 +36,9 @@ Hypothesis "outer" of the paper: only "no zeros" is used, and only where powers 
 * `exists_forall_deriv_uFun_neg`: `F` attains its maximum `m < 1` (previous item, `F → 0` at the boundary). `log(1/F) ≥ log(1/m) =: δ > 0`; the derivative is `≤ (1-(α-1)δ)∫F^α < 0` for `α > 1+1/δ`; `∫F^α > 0`.
 * `isOuter_of_analyticOnNhd`: the radial limits are the values (continuity), and `log|f|` is harmonic near the closed disc: mean value property.
 * `conjecture1_of_question1`: `conjecture1At_iff` with `p = 2`. `f ≢ 0`, radii of `exists_seq_radius`, `g` from `exists_zeroFree_majorant`, normalized: outer by the previous item. `U_g` is antitone on `(1,∞)` (`hasDerivAt_uFun`, `antitoneOn_of_deriv_nonpos`) with limit 1 at `1⁺`, so `U_g(α) ≤ 1` and `‖f(ρ·)‖_A ≤ ‖g‖_A ≤ ‖g‖_H = ‖f(ρ·)‖_H ≤ ‖f‖_H`; `bergmanNorm_le_of_dilate`.
+
+## Implementation notes
+* D1 `Maximal.lean`: the bound on rational radii is replaced by lower semicontinuity of the suprema
+  (they are measurable as they stand). In `ae_tendsto_radialLimit` no `limsup` oscillation or
+  Chebyshev is used: by Fatou `liminf_N sup_r |(f - q_N)(re(t))| = 0` a.e., so `r ↦ f(re(t))` is
+  Cauchy at `1⁻`.

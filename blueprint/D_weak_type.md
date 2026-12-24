@@ -42,3 +42,14 @@ Hypothesis "outer" of the paper: only "no zeros" is used, and only where powers 
   (they are measurable as they stand). In `ae_tendsto_radialLimit` no `limsup` oscillation or
   Chebyshev is used: by Fatou `liminf_N sup_r |(f - q_N)(re(t))| = 0` a.e., so `r ↦ f(re(t))` is
   Cauchy at `1⁻`.
+* `WeakType/Main.lean` has some public helper lemmas used by `UFunction.lean`: `hardyNorm_two_eq_tsum`,
+  `hardyNorm_const_mul`, `lintegral_Ioc_radial`, `lintegral_mobiusMeasure_comp`, `exists_moebius`,
+  `exists_isMax_norm_sq_mul`.
+* The truncations in the density argument of `exists_max_at_zero` are the Taylor polynomials
+  (contraction on `H²`, so no triangle inequality for `hardyNorm` is needed). The norm identity for
+  polynomials is proved through the Poisson formula (Cauchy's formula) on the circle.
+* Where `|f|² (1 - |z|²) = 0`, `differentiableOn_uFun_complex` replaces the base by `1` and the
+  coefficient by `0` before `TauCeti.differentiableOn_integral_mul_cpow`.
+* `norm_sq_mul_lt` is proved by moving `z` to `0` (`exists_moebius`): equality in `|g(0)| ≤ ‖g‖₂`
+  forces `g` constant. The equality case of Cauchy–Schwarz is not used.
+* `uFun_add_one_le` and `U_f(2) ≤ 1` come from `lemma2` with `bergmanNorm 2 1 = hardyNorm 2`.

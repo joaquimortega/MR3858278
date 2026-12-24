@@ -36,6 +36,7 @@ These theorems are not formalized here, with one exception: the inequality (19) 
 
 ## Simplifications (the formal proof stays with the paper)
 * Lemma 4 is Hölder's inequality for `|f|²(1-|z|²)`: `∫(F^k)^{1-θ}(F^{k+1})^θ dμ ≤ (∫F^k dμ)^{1-θ}(∫F^{k+1} dμ)^θ`. No interpolation of operators is needed.
+* The inequality (14) holds for every `0 < λ < |f(0)|²`; that `|f(z)|²(1-|z|²)` has its maximum at `0` is not needed.
 * In the limit `λ → 0` of (14) the hypothesis "outer" is not needed.
 
 ## Changes in the formalization

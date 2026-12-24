@@ -26,7 +26,6 @@ inequalities of Hardy and Littlewood with a constant, and the implications betwe
 
 open MeasureTheory Metric Set Filter Topology AddCircle
 open scoped ENNReal NNReal Real
-open TauCeti (one_sub_sq_norm_pos_of_norm_lt_one)
 
 public section
 
@@ -90,13 +89,13 @@ private lemma superlevel_eq_empty (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1) 
 /-- `|f(z)|² (1 - |z|²) ≥ 0` in the disc. -/
 theorem norm_sq_mul_nonneg (f : ℂ → ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     0 ≤ ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) :=
-  mul_nonneg (sq_nonneg _) (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le
+  mul_nonneg (sq_nonneg _) (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le
 
 /-- `|f(z)|² (1 - |z|²) > 0` in the disc where `f` does not vanish. -/
 theorem norm_sq_mul_pos {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (h : f z ≠ 0) :
     0 < ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) :=
   mul_pos (pow_pos (norm_pos_iff.2 h) 2)
-    (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz))
+    (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz))
 
 /-- An upper bound of `|f(z)|² (1 - |z|²)` is positive, unless `f` is zero. -/
 theorem pos_of_forall_norm_sq_mul_le (hf0 : ¬ EqOn f 0 (ball 0 1)) {M : ℝ}
@@ -108,7 +107,7 @@ theorem pos_of_forall_norm_sq_mul_le (hf0 : ¬ EqOn f 0 (ball 0 1)) {M : ℝ}
 theorem rpow_mul_rpow_eq (f : ℂ → ℂ) (α : ℝ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     ‖f z‖ ^ (2 * α) * (1 - ‖z‖ ^ 2) ^ α = (‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)) ^ α := by
   rw [Real.mul_rpow (sq_nonneg _)
-      (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le,
+      (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le,
     ← Real.rpow_natCast ‖f z‖ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat]
 
 /-- `|f(z)|² (1 - |z|²)` is measurable for the Möbius invariant measure. -/

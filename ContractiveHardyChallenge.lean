@@ -13,6 +13,8 @@ definitions (a hint for the unfolding, which is not part of their meaning), and 
 
 namespace AddCircle
 end AddCircle
+namespace AnalysisToolkit
+end AnalysisToolkit
 namespace ENNReal
 end ENNReal
 namespace Filter
@@ -386,16 +388,14 @@ theorem lemma2_eq_iff {ι : Type*} [Fintype ι] [Nontrivial ι] {α : ι → ℝ
           EqOn (f i) (fun z ↦ c i * (1 - w * z) ^ (-(α i) : ℂ)) (ball 0 1) := by
   sorry
 
-/-- **Corollary 3.** If (6) holds for one pair `p, α`, then `‖f‖_{A^{kpα}_{kα}} ≤ C_α^{2/p}
-‖f‖_{H^p}`
-for every `p` and every positive integer `k`. -/
+/-- **Corollary 3.** If (6) holds for one pair `p, α`, then
+`‖f‖_{A^{kpα}_{kα}} ≤ C_α^{2/p} ‖f‖_{H^p}` for every `p` and every positive integer `k`. -/
 theorem corollary3 {p' : ℝ} (hp : 0 < p) (hα : 1 ≤ α) {C : ℝ≥0} (h : HardyBergman p α C)
     (hp' : 0 < p') {k : ℕ} (hk : 1 ≤ k) : HardyBergman p' (k * α) C := by
   sorry
 
 /-- **Theorem 1 (Carleman–Burbea).** The inequality (6) holds with `C_α = 1` if `α = k` is a
-positive
-integer. -/
+positive integer. -/
 theorem theorem1 (hp : 0 < p) {k : ℕ} (hk : 1 ≤ k) : HardyBergman p k 1 := by
   sorry
 
@@ -480,8 +480,7 @@ namespace ContractiveHardy
 variable {α β p q : ℝ}
 
 /-- **(6) is best possible**: if (7) holds with some constant `C`, then `β ≥ α`. In particular this
-is
-so if it holds with `C = 1`. -/
+is so if it holds with `C = 1`. -/
 theorem le_of_forall_bergmanNorm_le (hα : 1 < α) (hp : 0 < p) (hβ : 1 ≤ β) {C : ℝ≥0}
     (h : ∀ f : ℂ → ℂ, MemHardy (ENNReal.ofReal p) f →
       bergmanNorm (ENNReal.ofReal (p * α)) β f ≤ C * hardyNorm (ENNReal.ofReal p) f) : α ≤ β := by
@@ -537,8 +536,7 @@ theorem theorem6 : ∃ C : ℝ, ∀ f : ℂ → ℂ, MemHardy 2 f → hardyNorm 
   sorry
 
 /-- The consequence `U_f(α) ≤ C` of Theorem 6: **the inequality (6) of Hardy and Littlewood** holds
-for
-all `α ≥ 1` and `p > 0` with the same constant `C_α = C`. -/
+for all `α ≥ 1` and `p > 0` with the same constant `C_α = C`. -/
 theorem exists_hardyBergman : ∃ C : ℝ≥0, ∀ α p : ℝ, 1 ≤ α → 0 < p → HardyBergman p α C := by
   sorry
 
@@ -597,9 +595,8 @@ theorem ofReal_uFun (hα : 1 < α) (hf : MemHardy 2 f) :
     ENNReal.ofReal (uFun f α) = bergmanNorm (ENNReal.ofReal (2 * α)) α f ^ (2 * α) := by
   sorry
 
-/-- For complex `γ` with `re γ > 1`, the integral of `|f|^{2γ} (γ - 1) (1 - |z|²)^γ` is analytic,
-and
-so its real part `U_f(γ)` is harmonic. -/
+/-- For complex `γ` with `re γ > 1`, the integral of `|f|^{2γ} (γ - 1) (1 - |z|²)^γ` is an analytic
+function of `γ`; for real `γ` it is `U_f(γ)`. -/
 theorem differentiableOn_uFun_complex (hf : MemHardy 2 f) :
     DifferentiableOn ℂ (fun γ : ℂ ↦ ∫ z, ((‖f z‖ ^ 2 : ℝ) : ℂ) ^ γ *
       ((γ - 1) * ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) ^ γ) ∂mobiusMeasure) {γ | 1 < γ.re} := by
@@ -697,7 +694,7 @@ run_cmd do
 
 section
 
-open MeasureTheory Metric Set Filter Topology AddCircle
+open MeasureTheory Metric Set Filter Topology AddCircle AnalysisToolkit
 
 open scoped ENNReal NNReal Real
 
@@ -779,10 +776,8 @@ theorem interpolation_exponent_lt {r : ℝ} :
   sorry
 
 /-- **Theorem 9**, for `1 ≤ r ≤ ∞`: if `P : L^r(𝕋) → H^q` is contractive, then `q ≤ 4 (1 - 1 / r)`.
-For
-`r = 1` this says that `P` is not contractive from `L¹(𝕋)` to `H^q` for any `q > 0`, and for `r =
-∞` that
-the exponent `4` of Marzo and Seip is sharp. -/
+For `r = 1` this says that `P` is not contractive from `L¹(𝕋)` to `H^q` for any `q > 0`, and for
+`r = ∞` that the exponent `4` of Marzo and Seip is sharp. -/
 theorem theorem9 {r q : ℝ≥0∞} (hr : 1 ≤ r) (h : RieszContractive r q) : q ≤ 4 * (1 - r⁻¹) := by
   sorry
 
@@ -871,15 +866,6 @@ namespace ContractiveHardy
 
 variable {f : ℂ → ℂ} {p r : ℝ≥0∞}
 
-/-- **The dual of `H^p` is a quotient of `L^r`**, `1 ≤ p < ∞`, `1 / p + 1 / r = 1`: the norm of `f`
-in
-`(H^p)^*` is the infimum of the norms of the `g ∈ L^r(𝕋)` with `P g = f`, and it is attained. -/
-theorem exists_rieszProj_eq_of_hardyDualNorm (hp : p ≠ ∞) [p.HolderConjugate r]
-    (hf : DifferentiableOn ℂ f (ball 0 1)) (hfin : hardyDualNorm p f < ∞) :
-    ∃ g : UnitAddCircle → ℂ, MemLp g r haarAddCircle ∧ EqOn (rieszProj g) f (ball 0 1) ∧
-      eLpNorm g r haarAddCircle = hardyDualNorm p f := by
-  sorry
-
 /-- The easy half: `‖f‖_{(H^p)^*} ≤ ‖g‖_r` if `P g = f`. -/
 theorem hardyDualNorm_le_eLpNorm [p.HolderConjugate r] {g : UnitAddCircle → ℂ}
     (hg : MemLp g r haarAddCircle) (hgf : EqOn (rieszProj g) f (ball 0 1)) :
@@ -889,6 +875,14 @@ theorem hardyDualNorm_le_eLpNorm [p.HolderConjugate r] {g : UnitAddCircle → �
 /-- The norm of `(H^p)^*` is at most the norm of `H^r`. -/
 theorem hardyDualNorm_le_hardyNorm [p.HolderConjugate r] (hf : DifferentiableOn ℂ f (ball 0 1)) :
     hardyDualNorm p f ≤ hardyNorm r f := by
+  sorry
+
+/-- **The dual of `H^p` is a quotient of `L^r`**, `1 ≤ p < ∞`, `1 / p + 1 / r = 1`: the norm of `f`
+in `(H^p)^*` is the infimum of the norms of the `g ∈ L^r(𝕋)` with `P g = f`, and it is attained. -/
+theorem exists_rieszProj_eq_of_hardyDualNorm (hp : p ≠ ∞) [p.HolderConjugate r]
+    (hf : DifferentiableOn ℂ f (ball 0 1)) (hfin : hardyDualNorm p f < ∞) :
+    ∃ g : UnitAddCircle → ℂ, MemLp g r haarAddCircle ∧ EqOn (rieszProj g) f (ball 0 1) ∧
+      eLpNorm g r haarAddCircle = hardyDualNorm p f := by
   sorry
 
 /-- **The dual of `A²_α` is `D_α`**, isometrically, for the pairing of `L²(𝕋)`. -/

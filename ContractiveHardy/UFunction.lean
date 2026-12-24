@@ -27,7 +27,6 @@ behaviour for large `α`, and the implication from Question 1 to Conjecture 1.
 
 open MeasureTheory Metric Set Filter Topology AddCircle
 open scoped ENNReal NNReal Real
-open TauCeti (one_sub_sq_norm_pos_of_norm_lt_one)
 
 public section
 
@@ -653,7 +652,7 @@ private lemma integral_rpow_pos (hf : MemHardy 2 f) (hf0 : ¬ EqOn f 0 (ball 0 1
   have hac : volume.restrict (ball (0 : ℂ) 1) ≪ mobiusMeasure := by
     refine withDensity_absolutelyContinuous' (by fun_prop) ?_
     refine ae_restrict_of_forall_mem measurableSet_ball fun z hz ↦ ?_
-    have := one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)
+    have := TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)
     exact (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have h2 : f =ᵐ[volume.restrict (ball (0 : ℂ) 1)] 0 := by
     filter_upwards [hac.ae_le h1, ae_restrict_mem measurableSet_ball] with z hz hzb

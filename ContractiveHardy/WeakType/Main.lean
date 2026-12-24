@@ -7,15 +7,26 @@ module
 
 public import ContractiveHardy.WeakType.Maximal
 public import ContractiveHardy.Interpolation
-import AnalysisToolkit.Disc.Area
-import TauCeti.MeasureTheory.Integral.Circle.Haar
+import ContractiveHardy.Moebius
 
 /-!
 # Theorem 6 and Conjecture 2
+
+The formula (12) for `U_f`, the estimate (14) of the measure of the superlevel sets
+`{|f(z)|² (1 - |z|²) > l}`, the weak type inequality of Theorem 6 and its consequences: the
+inequalities of Hardy and Littlewood with a constant, and the implications between the conjectures.
+
+## Implementation notes
+
+* In (14) the paper assumes, without loss of generality, that `|f(z)|² (1 - |z|²)` is largest at the
+  origin. The argument on each ray does not use it.
+* For (15) the Möbius invariance (`exists_max_at_zero`) is used: if the maximum is at the origin,
+  then the superlevel set is empty when `l` is not smaller than `|f(0)|²`.
 -/
 
 open MeasureTheory Metric Set Filter Topology AddCircle
 open scoped ENNReal NNReal Real
+open TauCeti (one_sub_sq_norm_pos_of_norm_lt_one)
 
 public section
 
@@ -23,93 +34,13 @@ namespace ContractiveHardy
 
 variable {f : ℂ → ℂ} {α : ℝ}
 
-/-- The Taylor polynomial of `f` with the terms of degree `< N`. -/
-private noncomputable def taylorPoly (f : ℂ → ℂ) (N : ℕ) : Polynomial ℂ :=
-  ∑ n ∈ Finset.range N, Polynomial.C (taylorCoeff f n) * Polynomial.X ^ n
-
-private lemma hasSum_taylorPoly (f : ℂ → ℂ) (N : ℕ) (z : ℂ) :
-    HasSum (fun n ↦ (if n < N then taylorCoeff f n else 0) * z ^ n) ((taylorPoly f N).eval z) := by
-  have h : (taylorPoly f N).eval z =
-      ∑ n ∈ Finset.range N, (if n < N then taylorCoeff f n else 0) * z ^ n := by
-    rw [taylorPoly, Polynomial.eval_finsetSum]
-    refine Finset.sum_congr rfl fun n hn ↦ ?_
-    simp [Finset.mem_range.1 hn]
-  rw [h]
-  refine hasSum_sum_of_ne_finset_zero fun n hn ↦ ?_
-  rw [Finset.mem_range] at hn
-  simp [hn]
-
-/-- The square of the `H²` norm is the sum of the squares of the coefficients. -/
-lemma hardyNorm_two_eq_tsum (hf : DifferentiableOn ℂ f (ball 0 1)) :
-    hardyNorm 2 f = (∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2)) ^ (1 / 2 : ℝ) := by
-  rw [← coeffNorm_one_eq_hardyNorm hf, coeffNorm]
-  simp [binomCoeff_one]
-
-private lemma hardyNorm_taylorPoly_le (hf : DifferentiableOn ℂ f (ball 0 1)) (N : ℕ) :
-    hardyNorm 2 (fun z ↦ (taylorPoly f N).eval z) ≤ hardyNorm 2 f := by
-  rw [hardyNorm_two_eq_tsum hf, hardyNorm_two_eq_tsum (taylorPoly f N).differentiableOn]
-  refine ENNReal.rpow_le_rpow (_root_.tsum_le_tsum fun n ↦ ?_) (by norm_num)
-  rw [taylorCoeff_eq_of_hasSum (fun z _ ↦ hasSum_taylorPoly f N z)]
-  split_ifs <;> simp
-
-private lemma taylorCoeff_sub_taylorPoly (hf : DifferentiableOn ℂ f (ball 0 1)) (N n : ℕ) :
-    taylorCoeff (fun z ↦ f z - (taylorPoly f N).eval z) n =
-      if n < N then 0 else taylorCoeff f n := by
-  refine taylorCoeff_eq_of_hasSum (a := fun n ↦ if n < N then 0 else taylorCoeff f n)
-    (fun z hz ↦ ?_) n
-  refine ((hasSum_taylorCoeff hf hz).sub (hasSum_taylorPoly f N z)).congr_fun fun m ↦ ?_
-  split_ifs <;> ring
-
-private lemma tsum_ite_lt_zero (g : ℕ → ℝ≥0∞) (N : ℕ) :
-    ∑' n, (if n < N then 0 else g n) = ∑' k, g (k + N) := by
-  have hsupp : Function.support (fun n ↦ if n < N then 0 else g n) ⊆
-      Set.range fun k ↦ k + N := fun n hn ↦ by
-    have h : ¬ n < N := fun h ↦ hn (ite_eq_left h)
-    exact ⟨n - N, Nat.sub_add_cancel (not_lt.1 h)⟩
-  rw [← (add_left_injective N).tsum_eq hsupp]
-  exact tsum_congr fun k ↦ ite_eq_right (by omega)
-
-private lemma hardyNorm_sub_taylorPoly (hf : DifferentiableOn ℂ f (ball 0 1)) (N : ℕ) :
-    hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z) =
-      (∑' k, ENNReal.ofReal (‖taylorCoeff f (k + N)‖ ^ 2)) ^ (1 / 2 : ℝ) := by
-  have hd : DifferentiableOn ℂ (fun z ↦ f z - (taylorPoly f N).eval z) (ball 0 1) :=
-    hf.sub (taylorPoly f N).differentiableOn
-  rw [hardyNorm_two_eq_tsum hd]
-  congr 1
-  have h : ∀ n, ENNReal.ofReal (‖taylorCoeff (fun z ↦ f z - (taylorPoly f N).eval z) n‖ ^ 2) =
-      if n < N then 0 else ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2) := fun n ↦ by
-    rw [taylorCoeff_sub_taylorPoly hf]
-    split_ifs <;> simp
-  rw [tsum_congr h]
-  exact tsum_ite_lt_zero (fun n ↦ ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2)) N
-
-/-- The Taylor polynomials converge in `H²`. -/
-private lemma tendsto_hardyNorm_sub_taylorPoly (hf : MemHardy 2 f) :
-    Tendsto (fun N ↦ hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z)) atTop (𝓝 0) := by
-  set g : ℕ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2)
-  have hfin : ∑' n, g n ≠ ∞ := by
-    intro h
-    have h' := hf.hardyNorm_lt_top
-    rw [hardyNorm_two_eq_tsum hf.differentiableOn, h,
-      ENNReal.top_rpow_of_pos (by norm_num)] at h'
-    exact lt_irrefl _ h'
-  have heq := hardyNorm_sub_taylorPoly hf.differentiableOn
-  simp only [heq]
-  have h := (ENNReal.tendsto_sum_nat_add g hfin).ennrpow_const (1 / 2 : ℝ)
-  rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h
-
-private lemma memHardy_sub_taylorPoly (hf : MemHardy 2 f) (N : ℕ)
-    (h : hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z) < ∞) :
-    MemHardy 2 (fun z ↦ f z - (taylorPoly f N).eval z) :=
-  ⟨hf.differentiableOn.sub (taylorPoly f N).differentiableOn, h⟩
-
 /-- `|f(z)|² (1 - |z|²)` tends to `0` at the boundary for `f ∈ H²`. -/
 theorem exists_radius_norm_sq_mul_lt (hf : MemHardy 2 f) {ε : ℝ} (hε : 0 < ε) :
     ∃ r ∈ Ioo (0 : ℝ) 1, ∀ z ∈ ball (0 : ℂ) 1, r ≤ ‖z‖ → ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) < ε := by
   have hδ : (0 : ℝ≥0∞) < ENNReal.ofReal (√(ε / 4)) :=
     ENNReal.ofReal_pos.2 (Real.sqrt_pos.2 (by positivity))
   obtain ⟨N, hN⟩ := ((tendsto_hardyNorm_sub_taylorPoly hf).eventually_lt_const hδ).exists
-  have hg := memHardy_sub_taylorPoly hf N (hN.trans ENNReal.ofReal_lt_top)
+  have hg := memHardy_sub_taylorPoly hf N
   have hsmall : (hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z)).toReal ^ 2 ≤ ε / 4 := by
     have h := ENNReal.toReal_le_of_le_ofReal (Real.sqrt_nonneg _) hN.le
     calc _ ≤ √(ε / 4) ^ 2 := pow_le_pow_left₀ ENNReal.toReal_nonneg h 2
@@ -147,6 +78,7 @@ theorem isOpen_superlevel (hf : DifferentiableOn ℂ f (ball 0 1)) (l : ℝ) :
     (hf.continuousOn.norm.pow 2).mul (by fun_prop)
   exact h.isOpen_inter_preimage isOpen_ball isOpen_Ioi
 
+/-- The superlevel sets are empty above `‖f‖² = 1`. -/
 private lemma superlevel_eq_empty (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1) {l : ℝ}
     (hl : 1 ≤ l) : superlevel f l = ∅ := by
   refine eq_empty_of_forall_notMem fun z hz ↦ ?_
@@ -155,418 +87,81 @@ private lemma superlevel_eq_empty (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1) 
   simp only [ENNReal.toReal_one, one_pow] at h
   exact absurd (hz.2.trans_le h) (not_lt.2 hl)
 
+/-- `|f(z)|² (1 - |z|²) ≥ 0` in the disc. -/
+theorem norm_sq_mul_nonneg (f : ℂ → ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
+    0 ≤ ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) :=
+  mul_nonneg (sq_nonneg _) (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le
+
+/-- `|f(z)|² (1 - |z|²) > 0` in the disc where `f` does not vanish. -/
+theorem norm_sq_mul_pos {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) (h : f z ≠ 0) :
+    0 < ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) :=
+  mul_pos (pow_pos (norm_pos_iff.2 h) 2)
+    (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz))
+
+/-- An upper bound of `|f(z)|² (1 - |z|²)` is positive, unless `f` is zero. -/
+theorem pos_of_forall_norm_sq_mul_le (hf0 : ¬ EqOn f 0 (ball 0 1)) {M : ℝ}
+    (h : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) ≤ M) : 0 < M := by
+  by_contra! hM
+  exact hf0 fun z hz ↦ by_contra fun h0 ↦ (norm_sq_mul_pos hz h0).not_ge ((h z hz).trans hM)
+
+/-- The integrand of (11) is a power of `|f(z)|² (1 - |z|²)`. -/
+theorem rpow_mul_rpow_eq (f : ℂ → ℂ) (α : ℝ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
+    ‖f z‖ ^ (2 * α) * (1 - ‖z‖ ^ 2) ^ α = (‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)) ^ α := by
+  rw [Real.mul_rpow (sq_nonneg _)
+      (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le,
+    ← Real.rpow_natCast ‖f z‖ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat]
+
+/-- `|f(z)|² (1 - |z|²)` is measurable for the Möbius invariant measure. -/
+theorem aemeasurable_norm_sq_mul (hf : DifferentiableOn ℂ f (ball 0 1)) :
+    AEMeasurable (fun z ↦ ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)) mobiusMeasure := by
+  have h : ContinuousOn (fun z ↦ ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)) (ball 0 1) :=
+    (hf.continuousOn.norm.pow 2).mul (by fun_prop)
+  exact restrict_ball_mobiusMeasure ▸ h.aemeasurable (μ := mobiusMeasure) measurableSet_ball
+
+/-- The integral (11), with values in `[0, ∞]`. -/
+theorem bergmanNorm_rpow_eq_lintegral (hα : 1 < α) (hf : DifferentiableOn ℂ f (ball 0 1)) :
+    bergmanNorm (ENNReal.ofReal (2 * α)) α f ^ (2 * α) = ENNReal.ofReal (α - 1) *
+      ∫⁻ z, ENNReal.ofReal ((‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)) ^ α) ∂mobiusMeasure := by
+  have hp : 0 < 2 * α := by linarith
+  rw [bergmanNorm_eq_lintegral hα hp (aestronglyMeasurable_bergmanMeasure α hf),
+    ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one, restrict_ball_mobiusMeasure,
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_congr_ae (ae_mem_ball_mobiusMeasure.mono fun z hz ↦ ?_)
+  simp only [← rpow_mul_rpow_eq f α hz, ← ENNReal.ofReal_mul (sub_nonneg.2 hα.le),
+    mul_left_comm (α - 1)]
+
 /-- The formula (12): `U_f` in distributional form. -/
 theorem bergmanNorm_rpow_eq_superlevel (hα : 1 < α) (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1) :
     bergmanNorm (ENNReal.ofReal (2 * α)) α f ^ (2 * α) =
       ENNReal.ofReal (α * (α - 1)) *
         ∫⁻ l in Ioo (0 : ℝ) 1, ENNReal.ofReal (l ^ (α - 1)) * mobiusMeasure (superlevel f l) := by
-  have hp : 0 < 2 * α := by linarith
-  have hα0 : 0 < α := by linarith
-  have h2α : 1 / (2 * α) * (2 * α) = 1 := by field_simp
-  classical
-  rw [bergmanNorm_eq_lintegral hα hp (aestronglyMeasurable_bergmanMeasure α hf.differentiableOn),
-    ← ENNReal.rpow_mul, h2α, ENNReal.rpow_one]
-  set F : ℂ → ℝ := (ball (0 : ℂ) 1).piecewise (fun z ↦ ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)) 0 with hF
-  have hFm : Measurable F :=
-    ((hf.differentiableOn.continuousOn.norm.pow 2).mul (by fun_prop)).measurable_piecewise
-      continuousOn_const measurableSet_ball
-  have hw : ∀ z ∈ ball (0 : ℂ) 1, 0 ≤ 1 - ‖z‖ ^ 2 := fun z hz ↦ by
-    nlinarith [norm_nonneg z, mem_ball_zero_iff.1 hz]
-  have hF0 : ∀ z, 0 ≤ F z := fun z ↦ by
-    by_cases hz : z ∈ ball (0 : ℂ) 1
-    · rw [hF, piecewise_eq_of_mem _ _ _ hz]
-      exact mul_nonneg (sq_nonneg _) (hw z hz)
-    · rw [hF, piecewise_eq_of_notMem _ _ _ hz]
-      exact le_rfl
-  have hres : mobiusMeasure.restrict (ball (0 : ℂ) 1) = mobiusMeasure := by
-    rw [mobiusMeasure, restrict_withDensity measurableSet_ball, Measure.restrict_restrict
-      measurableSet_ball, inter_self]
-  have h1 : ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (‖f z‖ ^ (2 * α) *
-        ((α - 1) * (1 - ‖z‖ ^ 2) ^ α)) ∂mobiusMeasure =
-      ENNReal.ofReal (α - 1) * ∫⁻ z, ENNReal.ofReal (F z ^ α) ∂mobiusMeasure := by
-    conv_rhs => rw [← hres]
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine setLIntegral_congr_fun measurableSet_ball fun z hz ↦ ?_
-    rw [← ENNReal.ofReal_mul (by linarith), hF, piecewise_eq_of_mem _ _ _ hz,
-      Real.mul_rpow (sq_nonneg _) (hw z hz), ← Real.rpow_natCast ‖f z‖ 2,
-      ← Real.rpow_mul (norm_nonneg _)]
-    push_cast
-    ring_nf
-  have h2 : ∫⁻ l in Ioi (0 : ℝ), mobiusMeasure {z | l < F z} * ENNReal.ofReal (l ^ (α - 1)) =
-      ∫⁻ l in Ioo (0 : ℝ) 1, ENNReal.ofReal (l ^ (α - 1)) * mobiusMeasure (superlevel f l) := by
-    have hset : ∀ l : ℝ, 0 < l → {z | l < F z} = superlevel f l := fun l hl ↦ by
-      ext z
-      by_cases hz : z ∈ ball (0 : ℂ) 1
-      · simp only [superlevel, mem_ofPred_eq, hF, piecewise_eq_of_mem _ _ _ hz, hz, true_and]
-      · simp only [superlevel, mem_ofPred_eq, hF, piecewise_eq_of_notMem _ _ _ hz, hz, false_and,
-          iff_false, not_lt]
-        exact hl.le
-    rw [← Ioo_union_Ici_eq_Ioi zero_lt_one, lintegral_union measurableSet_Ici
-      ((Iio_disjoint_Ici le_rfl).mono_left Ioo_subset_Iio_self)]
-    have h0 : ∫⁻ l in Ici (1 : ℝ), mobiusMeasure {z | l < F z} * ENNReal.ofReal (l ^ (α - 1))
-        = 0 := by
-      refine setLIntegral_eq_zero measurableSet_Ici fun l (hl : 1 ≤ l) ↦ ?_
-      simp [hset l (by linarith), superlevel_eq_empty hf hf1 hl]
-    rw [h0, add_zero]
-    exact setLIntegral_congr_fun measurableSet_Ioo fun l hl ↦ by
-      simp only [hset l hl.1, mul_comm]
-  rw [h1, lintegral_rpow_eq_lintegral_meas_lt_mul mobiusMeasure (.of_forall hF0)
-    hFm.aemeasurable hα0, h2, ← mul_assoc, ← ENNReal.ofReal_mul (by linarith), mul_comm α]
-
-/-- `mobiusMeasure` is the hyperbolic area divided by `π`. -/
-private lemma mobiusMeasure_eq_smul :
-    mobiusMeasure = ENNReal.ofReal π⁻¹ • AnalysisToolkit.hyperbolicArea := by
-  rw [mobiusMeasure, AnalysisToolkit.hyperbolicArea, ← withDensity_smul' _ _
-    ENNReal.ofReal_ne_top]
-  congr 1
-  funext z
-  rw [Pi.smul_apply, smul_eq_mul, ← ENNReal.ofReal_mul (by positivity)]
-  congr 1
-  rw [inv_pow, one_div, div_eq_inv_mul]
-
-private lemma mobiusMeasure_preimage_discInvolution {a : ℂ} (ha : ‖a‖ < 1) {S : Set ℂ}
-    (hS : MeasurableSet S) :
-    mobiusMeasure (ball 0 1 ∩ AnalysisToolkit.discInvolution a ⁻¹' S) = mobiusMeasure S := by
-  have h := (AnalysisToolkit.measurePreserving_discInvolution ha).measure_preimage
-    hS.nullMeasurableSet
-  have h' : AnalysisToolkit.hyperbolicArea (ball 0 1 ∩ AnalysisToolkit.discInvolution a ⁻¹' S) =
-      AnalysisToolkit.hyperbolicArea (AnalysisToolkit.discInvolution a ⁻¹' S) := by
-    refine measure_congr ?_
-    filter_upwards [AnalysisToolkit.ae_mem_ball_hyperbolicArea] with z hz
-    exact ⟨fun h ↦ h.2, fun h ↦ ⟨hz, h⟩⟩
-  rw [mobiusMeasure_eq_smul]
-  simp only [smul_apply]
-  rw [h', h]
-
-/-- The weight `√(1 - |a|²) / (1 - ā z)`. -/
-private noncomputable def moebiusWeight (a z : ℂ) : ℂ := √(1 - ‖a‖ ^ 2) / (1 - starRingEnd ℂ a * z)
-
-private lemma one_sub_conj_mul_ne_zero {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ ≤ 1) :
-    1 - starRingEnd ℂ a * z ≠ 0 := by
-  refine sub_ne_zero.2 fun h ↦ ?_
-  have h1 : ‖starRingEnd ℂ a * z‖ < 1 := by
-    rw [norm_mul, RCLike.norm_conj]
-    exact (mul_le_of_le_one_right (norm_nonneg _) hz).trans_lt ha
-  rw [← h, norm_one] at h1
-  exact lt_irrefl _ h1
-
-private lemma norm_sq_moebiusWeight {a : ℂ} (ha : ‖a‖ < 1) (z : ℂ) :
-    ‖moebiusWeight a z‖ ^ 2 = (1 - ‖a‖ ^ 2) / ‖1 - starRingEnd ℂ a * z‖ ^ 2 := by
-  have h : 0 ≤ 1 - ‖a‖ ^ 2 := by nlinarith [norm_nonneg a]
-  rw [moebiusWeight, norm_div, div_pow, Complex.norm_real, Real.norm_of_nonneg
-    (Real.sqrt_nonneg _), Real.sq_sqrt h]
-
-/-- The operator `h ↦ (h ∘ φ_a) √(1 - |a|²) / (1 - ā z)`. -/
-private noncomputable def moebiusOp (a : ℂ) (h : ℂ → ℂ) (z : ℂ) : ℂ :=
-  h (AnalysisToolkit.discInvolution a z) * moebiusWeight a z
-
-private lemma norm_sq_mul_moebiusOp {a z : ℂ} (ha : ‖a‖ < 1) (hz : z ∈ ball (0 : ℂ) 1)
-    (h : ℂ → ℂ) : ‖moebiusOp a h z‖ ^ 2 * (1 - ‖z‖ ^ 2) =
-      ‖h (AnalysisToolkit.discInvolution a z)‖ ^ 2 *
-        (1 - ‖AnalysisToolkit.discInvolution a z‖ ^ 2) := by
-  rw [moebiusOp, norm_mul, mul_pow, norm_sq_moebiusWeight ha,
-    AnalysisToolkit.one_sub_norm_sq_discInvolution
-      (one_sub_conj_mul_ne_zero ha (mem_ball_zero_iff.1 hz).le)]
-  ring
-
-private lemma analyticOnNhd_discInvolution {a : ℂ} (ha : ‖a‖ < 1) :
-    AnalyticOnNhd ℂ (AnalysisToolkit.discInvolution a) (closedBall 0 1) := fun _ hz ↦
-  (analyticAt_const.sub analyticAt_id).div
-    (analyticAt_const.sub (analyticAt_const.mul analyticAt_id))
-    (one_sub_conj_mul_ne_zero ha (mem_closedBall_zero_iff.1 hz))
-
-private lemma analyticOnNhd_moebiusWeight {a : ℂ} (ha : ‖a‖ < 1) :
-    AnalyticOnNhd ℂ (moebiusWeight a) (closedBall 0 1) := fun _ hz ↦
-  analyticAt_const.div (analyticAt_const.sub (analyticAt_const.mul analyticAt_id))
-    (one_sub_conj_mul_ne_zero ha (mem_closedBall_zero_iff.1 hz))
-
-private lemma differentiableOn_moebiusOp {a : ℂ} (ha : ‖a‖ < 1) {h : ℂ → ℂ}
-    (hh : DifferentiableOn ℂ h (ball 0 1)) : DifferentiableOn ℂ (moebiusOp a h) (ball 0 1) :=
-  (hh.comp (AnalysisToolkit.differentiableOn_discInvolution ha)
-    (AnalysisToolkit.mapsTo_discInvolution ha)).mul
-    ((analyticOnNhd_moebiusWeight ha).differentiableOn.mono ball_subset_closedBall)
-
-private lemma continuous_toCircle_comp {g : ℂ → ℂ} (hg : ContinuousOn g (closedBall 0 1)) :
-    Continuous fun t : UnitAddCircle ↦ g (toCircle t) :=
-  hg.comp_continuous (continuous_subtypeVal.comp continuous_toCircle) fun t ↦ by simp
-
-/-- The **Poisson formula** for functions that are analytic near the closed disc. -/
-private lemma integral_poisson {a : ℂ} (ha : ‖a‖ < 1) {h : ℂ → ℂ}
-    (hh : AnalyticOnNhd ℂ h (closedBall 0 1)) :
-    ∫ t : UnitAddCircle, h (toCircle t) * (‖moebiusWeight a (toCircle t)‖ ^ 2 : ℝ)
-      ∂haarAddCircle = h a := by
-  set H : ℂ → ℂ := fun z ↦ h z * (1 - ‖a‖ ^ 2 : ℝ) / (1 - starRingEnd ℂ a * z) with hH
-  have hHd : DifferentiableOn ℂ H (closedBall 0 1) := fun z hz ↦
-    (((hh z hz).differentiableAt.mul_const _).div (by fun_prop)
-      (one_sub_conj_mul_ne_zero ha (mem_closedBall_zero_iff.1 hz))).differentiableWithinAt
-  have hHa : H a = h a := by
-    have h1 : (1 - starRingEnd ℂ a * a) = ((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
-      rw [Complex.conj_mul']
-      push_cast
-      rfl
-    have h2 := one_sub_conj_mul_ne_zero ha ha.le
-    rw [h1] at h2
-    simp only [hH, h1]
-    exact mul_div_cancel_right₀ _ h2
-  have hci : (∮ z in C(0, 1), (z - a)⁻¹ • H z) = (2 * π * Complex.I) • H a :=
-    DiffContOnCl.circleIntegral_sub_inv_smul
-      (hHd.diffContOnCl_ball subset_rfl) (mem_ball_zero_iff.2 ha)
-  have havg : Real.circleAverage (fun z ↦ z / (z - a) * H z) 0 1 = H a := by
-    rw [Real.circleAverage_eq_circleIntegral one_ne_zero]
-    have h1 : (∮ z in C(0, 1), (z - 0)⁻¹ • (z / (z - a) * H z)) =
-        ∮ z in C(0, 1), (z - a)⁻¹ • H z := by
-      refine circleIntegral.integral_congr zero_le_one fun z hz ↦ ?_
-      have hz0 : z ≠ 0 := ne_of_mem_sphere hz one_ne_zero
-      simp only [sub_zero, smul_eq_mul]
-      field_simp
-    rw [h1, hci, inv_smul_smul₀ Complex.two_pi_I_ne_zero]
-  rw [← hHa, ← havg, ← AddCircle.integral_haarAddCircle_comp_toCircle (T := (1 : ℝ))]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  simp only [Complex.ofReal_one, one_mul, add_zero]
-  have hz : ‖(toCircle t : ℂ)‖ = 1 := Circle.norm_coe _
-  generalize (toCircle t : ℂ) = z at hz ⊢
-  have hz0 : z ≠ 0 := norm_ne_zero_iff.1 (hz ▸ one_ne_zero)
-  have hza : z - a ≠ 0 := sub_ne_zero.2 fun h ↦ by rw [← h, hz] at ha; exact lt_irrefl _ ha
-  have h1 := one_sub_conj_mul_ne_zero ha hz.le
-  have hzc : starRingEnd ℂ z = z⁻¹ := (Complex.inv_eq_conj hz).symm
-  have hsq : ((‖1 - starRingEnd ℂ a * z‖ : ℂ)) ^ 2 =
-      (1 - starRingEnd ℂ a * z) * ((z - a) / z) := by
-    rw [← Complex.mul_conj', map_sub, map_one, map_mul, Complex.conj_conj, hzc]
-    field_simp
-  rw [norm_sq_moebiusWeight ha, Complex.ofReal_div, Complex.ofReal_pow, hsq]
-  simp only [hH]
-  field_simp
-
-/-- The functions `φ_a^m conj(φ)^n` are orthonormal for the Poisson measure, if `φ` is inner with
-`φ a = 0`. -/
-private lemma integral_poisson_pow {a : ℂ} (ha : ‖a‖ < 1) {φ : ℂ → ℂ}
-    (hφ : AnalyticOnNhd ℂ φ (closedBall 0 1)) (h1 : ∀ z : ℂ, ‖z‖ = 1 → ‖φ z‖ = 1) (h0 : φ a = 0)
-    (m n : ℕ) :
-    ∫ t : UnitAddCircle, φ (toCircle t) ^ m * starRingEnd ℂ (φ (toCircle t)) ^ n *
-      (‖moebiusWeight a (toCircle t)‖ ^ 2 : ℝ) ∂haarAddCircle = if m = n then 1 else 0 := by
-  have key : ∀ m n : ℕ, n ≤ m → ∫ t : UnitAddCircle, φ (toCircle t) ^ m *
-      starRingEnd ℂ (φ (toCircle t)) ^ n * (‖moebiusWeight a (toCircle t)‖ ^ 2 : ℝ)
-        ∂haarAddCircle = if m = n then 1 else 0 := fun m n hnm ↦ by
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hnm
-    have h : ∀ t : UnitAddCircle,
-        φ (toCircle t) ^ (k + n) * starRingEnd ℂ (φ (toCircle t)) ^ n =
-          φ (toCircle t) ^ k := fun t ↦ by
-      rw [pow_add, mul_assoc, ← mul_pow, Complex.mul_conj', h1 _ (Circle.norm_coe _)]
-      simp
-    simp_rw [h]
-    rw [integral_poisson ha (h := fun z ↦ φ z ^ k) (hφ.pow k), h0, zero_pow_eq]
-    simp
-  obtain hnm | hmn := le_total n m
-  · exact key m n hnm
-  · have h := congrArg (starRingEnd ℂ) (key n m hmn)
-    rw [← integral_conj, apply_ite (starRingEnd ℂ), map_one, map_zero] at h
-    simp only [eq_comm (a := m)]
-    rw [← h]
-    refine integral_congr_ae (.of_forall fun t ↦ ?_)
-    simp only [map_mul, map_pow, Complex.conj_conj, Complex.conj_ofReal]
-    ring
-
-/-- The `L²` norm of `q ∘ φ` for the Poisson measure at `a` does not depend on the inner function
-`φ` with `φ a = 0`. -/
-private lemma integral_poisson_polynomial {a : ℂ} (ha : ‖a‖ < 1) {φ : ℂ → ℂ}
-    (hφ : AnalyticOnNhd ℂ φ (closedBall 0 1)) (h1 : ∀ z : ℂ, ‖z‖ = 1 → ‖φ z‖ = 1) (h0 : φ a = 0)
-    (q : Polynomial ℂ) :
-    ∫ t : UnitAddCircle, ‖q.eval (φ (toCircle t)) * moebiusWeight a (toCircle t)‖ ^ 2
-      ∂haarAddCircle = ∑ m ∈ Finset.range (q.natDegree + 1), ‖q.coeff m‖ ^ 2 := by
-  have hc1 := continuous_toCircle_comp hφ.continuousOn
-  have hc2 := continuous_toCircle_comp (analyticOnNhd_moebiusWeight ha).continuousOn
-  apply Complex.ofReal_injective
-  rw [← integral_complex_ofReal]
-  set s := Finset.range (q.natDegree + 1)
-  have hexp : ∀ t : UnitAddCircle,
-      ((‖q.eval (φ (toCircle t)) * moebiusWeight a (toCircle t)‖ ^ 2 : ℝ) : ℂ) =
-        ∑ m ∈ s, ∑ n ∈ s, (q.coeff m * starRingEnd ℂ (q.coeff n)) *
-          (φ (toCircle t) ^ m * starRingEnd ℂ (φ (toCircle t)) ^ n *
-            (‖moebiusWeight a (toCircle t)‖ ^ 2 : ℝ)) := fun t ↦ by
-    rw [norm_mul, mul_pow, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.mul_conj',
-      Polynomial.eval_eq_sum_range, map_sum, Finset.sum_mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun m _ ↦ ?_
-    rw [Finset.sum_mul]
-    refine Finset.sum_congr rfl fun n _ ↦ ?_
-    rw [map_mul, map_pow]
-    ring
-  have hint : ∀ m n : ℕ, Integrable (fun t : UnitAddCircle ↦
-      (q.coeff m * starRingEnd ℂ (q.coeff n)) *
-        (φ (toCircle t) ^ m * starRingEnd ℂ (φ (toCircle t)) ^ n *
-          (‖moebiusWeight a (toCircle t)‖ ^ 2 : ℝ))) haarAddCircle := fun m n ↦
-    Continuous.integrable_of_hasCompactSupport (continuous_const.mul (((hc1.pow m).mul
-      ((Complex.continuous_conj.comp hc1).pow n)).mul
-        (Complex.continuous_ofReal.comp (hc2.norm.pow 2)))) (.of_compactSpace _)
-  simp_rw [hexp]
-  rw [integral_finsetSum _ fun m _ ↦ integrable_finsetSum _ fun n _ ↦ hint m n,
-    Complex.ofReal_sum]
-  refine Finset.sum_congr rfl fun m hm ↦ ?_
-  rw [integral_finsetSum _ fun n _ ↦ hint m n]
-  simp_rw [integral_const_mul, integral_poisson_pow ha hφ h1 h0]
-  rw [Finset.sum_eq_single m (fun n _ hn ↦ by simp [Ne.symm hn]) (fun h ↦ absurd hm h),
-    ite_eq_left rfl, mul_one, Complex.mul_conj', Complex.ofReal_pow]
-
-private lemma eLpNorm_two_eq_of_integral_eq {g h : UnitAddCircle → ℂ} (hg : Continuous g)
-    (hh : Continuous h) (e : ∫ t, ‖g t‖ ^ 2 ∂haarAddCircle = ∫ t, ‖h t‖ ^ 2 ∂haarAddCircle) :
-    eLpNorm g 2 haarAddCircle = eLpNorm h 2 haarAddCircle := by
-  have hm : ∀ u : UnitAddCircle → ℂ, Continuous u → MemLp u 2 haarAddCircle := fun u hu ↦
-    hu.memLp_of_hasCompactSupport (.of_compactSpace _)
-  rw [(hm g hg).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top,
-    (hm h hh).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
-  simp only [ENNReal.toReal_ofNat, Real.rpow_two, e]
-
-private lemma hardyNorm_moebiusOp_polynomial {a : ℂ} (ha : ‖a‖ < 1) (q : Polynomial ℂ) :
-    hardyNorm 2 (moebiusOp a fun z ↦ q.eval z) = hardyNorm 2 (fun z ↦ q.eval z) := by
-  have hq : AnalyticOnNhd ℂ (fun z ↦ q.eval z) univ := AnalyticOnNhd.eval_polynomial q
-  have hT : AnalyticOnNhd ℂ (moebiusOp a fun z ↦ q.eval z) (closedBall 0 1) :=
-    (hq.comp (analyticOnNhd_discInvolution ha) (mapsTo_univ _ _)).mul
-      (analyticOnNhd_moebiusWeight ha)
-  rw [hardyNorm_eq_eLpNorm_of_analyticOnNhd hT two_ne_zero,
-    hardyNorm_eq_eLpNorm_of_analyticOnNhd (hq.mono (subset_univ _)) two_ne_zero]
-  refine eLpNorm_two_eq_of_integral_eq (continuous_toCircle_comp hT.continuousOn)
-    (continuous_toCircle_comp q.continuous.continuousOn) ?_
-  have hinner : ∀ z : ℂ, ‖z‖ = 1 → ‖AnalysisToolkit.discInvolution a z‖ = 1 := fun z hz ↦ by
-    have h := AnalysisToolkit.one_sub_norm_sq_discInvolution
-      (one_sub_conj_mul_ne_zero ha hz.le)
-    rw [hz, one_pow, sub_self, mul_zero, zero_div, sub_eq_zero] at h
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h.symm
-  have h1 := integral_poisson_polynomial ha (analyticOnNhd_discInvolution ha) hinner
-    (AnalysisToolkit.discInvolution_self a) q
-  have h2 := integral_poisson_polynomial (a := 0) (φ := id) (by simp) analyticOnNhd_id
-    (fun _ h ↦ h) rfl q
-  have hw : ∀ z, moebiusWeight 0 z = 1 := fun z ↦ by simp [moebiusWeight]
-  simp only [hw, mul_one, id] at h2
-  exact h1.trans h2.symm
-
-private lemma hardyNorm_moebiusOp_le {a : ℂ} (ha : ‖a‖ < 1) (hf : MemHardy 2 f) :
-    hardyNorm 2 (moebiusOp a f) ≤ hardyNorm 2 f := by
-  refine iSup₂_le fun r hr ↦ ?_
-  set c : ℝ := (√(1 - r ^ 2))⁻¹ with hc
-  have hr2 : 0 < 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-  have hbound : ∀ N, hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z) < ∞ →
-      eLpNorm (fun t : UnitAddCircle ↦ moebiusOp a f (r * toCircle t)) 2 haarAddCircle ≤
-        hardyNorm 2 f + ENNReal.ofReal c *
-          hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z) := fun N hN ↦ by
-    set q := taylorPoly f N
-    have hg := memHardy_sub_taylorPoly hf N hN
-    have hmem : ∀ t : UnitAddCircle, (r : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := fun t ↦ by
-      simpa [abs_of_pos hr.1] using hr.2
-    have hcont : ∀ h : ℂ → ℂ, DifferentiableOn ℂ h (ball 0 1) →
-        Continuous fun t : UnitAddCircle ↦ moebiusOp a h (r * toCircle t) := fun h hh ↦
-      (differentiableOn_moebiusOp ha hh).continuousOn.comp_continuous
-        (continuous_const.mul (continuous_subtypeVal.comp continuous_toCircle)) hmem
-    have hsplit : (fun t : UnitAddCircle ↦ moebiusOp a f (r * toCircle t)) =
-        (fun t : UnitAddCircle ↦ moebiusOp a (fun z ↦ q.eval z) (r * toCircle t)) +
-          fun t : UnitAddCircle ↦ moebiusOp a (fun z ↦ f z - q.eval z) (r * toCircle t) := by
-      funext t
-      simp only [moebiusOp, Pi.add_apply]
-      ring
-    rw [hsplit]
-    refine (eLpNorm_add_le one_le_two).trans (add_le_add ?_ ?_)
-    · refine le_trans ?_ (hardyNorm_taylorPoly_le hf.differentiableOn N)
-      rw [← hardyNorm_moebiusOp_polynomial ha q]
-      exact le_iSup₂ (f := fun s (_ : s ∈ Ioo (0 : ℝ) 1) ↦
-        eLpNorm (fun t : UnitAddCircle ↦ moebiusOp a (fun z ↦ q.eval z) (s * toCircle t))
-          2 haarAddCircle) r hr
-    · have hpt : ∀ t : UnitAddCircle,
-          ‖moebiusOp a (fun z ↦ f z - q.eval z) (r * toCircle t)‖ ≤
-            c * (hardyNorm 2 (fun z ↦ f z - q.eval z)).toReal := fun t ↦ by
-        have h1 := norm_sq_mul_moebiusOp ha (hmem t) (fun z ↦ f z - q.eval z)
-        have h2 := norm_sq_mul_le hg (AnalysisToolkit.mapsTo_discInvolution ha (hmem t))
-        rw [← h1] at h2
-        have h3 : ‖(r : ℂ) * toCircle t‖ = r := by simp [abs_of_pos hr.1]
-        rw [h3, ← Real.sq_sqrt hr2.le, ← mul_pow] at h2
-        have h4 := (sq_le_sq₀ (mul_nonneg (norm_nonneg _) (Real.sqrt_nonneg _))
-          ENNReal.toReal_nonneg).1 h2
-        rw [hc, inv_mul_eq_div, le_div_iff₀ (Real.sqrt_pos.2 hr2)]
-        exact h4
-      refine (eLpNorm_le_of_ae_bound (hcont _ hg.differentiableOn).aestronglyMeasurable
-        (.of_forall hpt)).trans_eq ?_
-      rw [measure_univ, ENNReal.one_rpow, one_mul, ENNReal.ofReal_mul (by positivity),
-        ENNReal.ofReal_toReal hN.ne]
-  have hlim : Tendsto (fun N ↦ hardyNorm 2 f + ENNReal.ofReal c *
-      hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z)) atTop (𝓝 (hardyNorm 2 f)) := by
-    have h := ENNReal.Tendsto.const_mul (tendsto_hardyNorm_sub_taylorPoly hf)
-      (Or.inr (ENNReal.ofReal_ne_top (r := c)))
-    rw [mul_zero] at h
-    simpa using h.const_add (hardyNorm 2 f)
-  refine ge_of_tendsto hlim ?_
-  filter_upwards [(tendsto_hardyNorm_sub_taylorPoly hf).eventually_lt_const
-    ENNReal.zero_lt_top] with N hN using hbound N hN
-
-/-- `hardyNorm` only depends on the values in the disc. -/
-private lemma hardyNorm_congr {g h : ℂ → ℂ} (e : EqOn g h (ball 0 1)) (p : ℝ≥0∞) :
-    hardyNorm p g = hardyNorm p h := by
-  refine iSup_congr fun r ↦ iSup_congr fun hr ↦ ?_
-  congr 1
-  funext t
-  exact e (by simpa [abs_of_pos hr.1] using hr.2)
-
-private lemma moebiusOp_moebiusOp {a z : ℂ} (ha : ‖a‖ < 1) (f : ℂ → ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
-    moebiusOp a (moebiusOp a f) z = f z := by
-  have hz1 := (mem_ball_zero_iff.1 hz).le
-  have h1 := one_sub_conj_mul_ne_zero ha hz1
-  have h2 := one_sub_conj_mul_ne_zero ha (mem_ball_zero_iff.1
-    (AnalysisToolkit.mapsTo_discInvolution ha hz)).le
-  have hs : ((√(1 - ‖a‖ ^ 2) : ℂ)) ^ 2 = 1 - starRingEnd ℂ a * a := by
-    rw [← Complex.ofReal_pow, Real.sq_sqrt (by nlinarith [norm_nonneg a]), Complex.conj_mul']
-    push_cast
-    rfl
-  have hprod : (1 - starRingEnd ℂ a * AnalysisToolkit.discInvolution a z) *
-      (1 - starRingEnd ℂ a * z) = (√(1 - ‖a‖ ^ 2) : ℂ) ^ 2 := by
-    rw [hs, AnalysisToolkit.discInvolution]
-    field_simp
-    ring
-  have hw : moebiusWeight a (AnalysisToolkit.discInvolution a z) * moebiusWeight a z = 1 := by
-    rw [moebiusWeight, moebiusWeight, div_mul_div_comm, ← sq, hprod]
-    exact div_self (hprod ▸ mul_ne_zero h2 h1)
-  rw [moebiusOp, moebiusOp, AnalysisToolkit.discInvolution_discInvolution ha hz1, mul_assoc, hw,
-    mul_one]
-
-private lemma hardyNorm_moebiusOp {a : ℂ} (ha : ‖a‖ < 1) (hf : MemHardy 2 f) :
-    MemHardy 2 (moebiusOp a f) ∧ hardyNorm 2 (moebiusOp a f) = hardyNorm 2 f := by
-  have hle := hardyNorm_moebiusOp_le ha hf
-  have hm : MemHardy 2 (moebiusOp a f) :=
-    ⟨differentiableOn_moebiusOp ha hf.differentiableOn, hle.trans_lt hf.hardyNorm_lt_top⟩
-  refine ⟨hm, le_antisymm hle ?_⟩
-  have hinv : EqOn (moebiusOp a (moebiusOp a f)) f (ball 0 1) := fun _ hz ↦
-    moebiusOp_moebiusOp ha f hz
-  rw [← hardyNorm_congr hinv]
-  exact hardyNorm_moebiusOp_le ha hm
-
-/-- **Möbius invariance** of `mobiusMeasure`, for the involution `z ↦ (a - z) / (1 - ā z)`. -/
-lemma lintegral_mobiusMeasure_comp {a : ℂ} (ha : ‖a‖ < 1) (F : ℂ → ℝ≥0∞) :
-    ∫⁻ z, F ((a - z) / (1 - starRingEnd ℂ a * z)) ∂mobiusMeasure = ∫⁻ z, F z ∂mobiusMeasure := by
-  rw [mobiusMeasure_eq_smul, lintegral_smul_measure, lintegral_smul_measure]
-  congr 1
-  exact AnalysisToolkit.lintegral_hyperbolicArea_comp_discInvolution ha F
-
-/-- The isometry `h ↦ (h ∘ φ_a) √(1 - |a|²) / (1 - ā z)` of `H²`, which is an involution and
-composes `|h(z)|² (1 - |z|²)` with `φ_a(z) = (a - z) / (1 - ā z)`. -/
-lemma exists_moebius (hf : MemHardy 2 f) {a : ℂ} (ha : ‖a‖ < 1) :
-    ∃ g : ℂ → ℂ, MemHardy 2 g ∧ hardyNorm 2 g = hardyNorm 2 f ∧
-      ‖g 0‖ ^ 2 = ‖f a‖ ^ 2 * (1 - ‖a‖ ^ 2) ∧
-      ∀ z ∈ ball (0 : ℂ) 1, f z = g ((a - z) / (1 - starRingEnd ℂ a * z)) *
-        (√(1 - ‖a‖ ^ 2) / (1 - starRingEnd ℂ a * z)) := by
-  obtain ⟨hm, hn⟩ := hardyNorm_moebiusOp ha hf
-  refine ⟨moebiusOp a f, hm, hn, ?_, fun z hz ↦ (moebiusOp_moebiusOp ha f hz).symm⟩
-  have h0 := norm_sq_mul_moebiusOp ha (mem_ball_self one_pos) f
-  rwa [norm_zero, zero_pow two_ne_zero, sub_zero, mul_one,
-    AnalysisToolkit.discInvolution_zero_right] at h0
+  have hset : ∀ l : ℝ, mobiusMeasure {z | l < ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)} =
+      mobiusMeasure (superlevel f l) := fun l ↦ measure_congr <| by
+    filter_upwards [ae_mem_ball_mobiusMeasure] with z hz
+    exact ⟨fun h ↦ ⟨hz, h⟩, fun h ↦ h.2⟩
+  have h0 : ∫⁻ l in Ici (1 : ℝ), mobiusMeasure (superlevel f l) * ENNReal.ofReal (l ^ (α - 1))
+      = 0 :=
+    setLIntegral_eq_zero measurableSet_Ici fun l (hl : 1 ≤ l) ↦ by
+      simp [superlevel_eq_empty hf hf1 hl]
+  rw [bergmanNorm_rpow_eq_lintegral hα hf.differentiableOn,
+    lintegral_rpow_eq_lintegral_meas_lt_mul mobiusMeasure
+      (ae_mem_ball_mobiusMeasure.mono fun z hz ↦ norm_sq_mul_nonneg f hz)
+      (aemeasurable_norm_sq_mul hf.differentiableOn) (by linarith)]
+  simp only [hset]
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by linarith), mul_comm α,
+    ← Ioo_union_Ici_eq_Ioi zero_lt_one, lintegral_union measurableSet_Ici
+      ((Iio_disjoint_Ici le_rfl).mono_left Ioo_subset_Iio_self), h0, add_zero]
+  simp only [mul_comm]
 
 /-- If `f ∈ H²` is not zero, then `|f(z)|² (1 - |z|²)` has a maximum in the disc. -/
-lemma exists_isMax_norm_sq_mul (hf : MemHardy 2 f) (hf0 : ¬ EqOn f 0 (ball 0 1)) :
+theorem exists_isMax_norm_sq_mul (hf : MemHardy 2 f) (hf0 : ¬ EqOn f 0 (ball 0 1)) :
     ∃ a ∈ ball (0 : ℂ) 1, ∀ z ∈ ball (0 : ℂ) 1,
       ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) ≤ ‖f a‖ ^ 2 * (1 - ‖a‖ ^ 2) := by
   obtain ⟨z₁, hz₁, hfz₁⟩ : ∃ z ∈ ball (0 : ℂ) 1, f z ≠ 0 := by
     by_contra! h
     exact hf0 h
   have hz₁' := mem_ball_zero_iff.1 hz₁
-  have hpos : 0 < ‖f z₁‖ ^ 2 * (1 - ‖z₁‖ ^ 2) := by
-    have : 0 < 1 - ‖z₁‖ ^ 2 := by nlinarith [norm_nonneg z₁]
-    have := norm_pos_iff.2 hfz₁
-    positivity
-  obtain ⟨r, hr, h⟩ := exists_radius_norm_sq_mul_lt hf hpos
+  obtain ⟨r, hr, h⟩ := exists_radius_norm_sq_mul_lt hf (norm_sq_mul_pos hz₁ hfz₁)
   have hsub : closedBall (0 : ℂ) (max r ‖z₁‖) ⊆ ball 0 1 :=
     closedBall_subset_ball (max_lt hr.2 hz₁')
   have hz₁mem : z₁ ∈ closedBall (0 : ℂ) (max r ‖z₁‖) :=
@@ -604,14 +199,6 @@ theorem exists_max_at_zero (hf : MemHardy 2 f) :
       exact (and_iff_right (AnalysisToolkit.mapsTo_discInvolution ha' hz)).symm
     rw [h, mobiusMeasure_preimage_discInvolution ha'
       (isOpen_superlevel hf.differentiableOn l).measurableSet]
-
-private lemma mul_toCircle_mem_ball {r : ℝ} (hr : r ∈ Ico (0 : ℝ) 1) (t : UnitAddCircle) :
-    (r : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := by
-  simpa [abs_of_nonneg hr.1] using hr.2
-
-private lemma norm_mul_toCircle {r : ℝ} (hr : 0 ≤ r) (t : UnitAddCircle) :
-    ‖(r : ℂ) * toCircle t‖ = r := by
-  simp [abs_of_nonneg hr]
 
 /-- The last point of the ray of angle `t` where `|f|² (1 - r²) ≥ l`; it gives `rayMax`. -/
 private lemma exists_rayRadius (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l) (t : UnitAddCircle)
@@ -658,6 +245,7 @@ private lemma exists_rayRadius (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l) (t : U
   gcongr
   exact hr.1
 
+/-- If `|f|² (1 - r²) < l` on the whole ray, then `rayMax` is the supremum of the empty set. -/
 private lemma rayMax_eq_zero {l : ℝ} {t : UnitAddCircle}
     (h : ¬ ∃ r ∈ Ico (0 : ℝ) 1, l ≤ ‖f (r * toCircle t)‖ ^ 2 * (1 - r ^ 2)) :
     rayMax f l t = 0 := by
@@ -667,7 +255,7 @@ private lemma rayMax_eq_zero {l : ℝ} {t : UnitAddCircle}
   rw [rayMax, h0, Real.sSup_empty]
 
 /-- `∫₀^s 2r (1 - r²)⁻² dr = 1 / (1 - s²) - 1`. -/
-lemma lintegral_Ioc_radial {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
+theorem lintegral_Ioc_radial {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) :
     ∫⁻ r in Ioc 0 s, ENNReal.ofReal (2 * r / (1 - r ^ 2) ^ 2) =
       ENNReal.ofReal (1 / (1 - s ^ 2) - 1) := by
   have hpos : ∀ r ∈ uIcc 0 s, 0 < 1 - r ^ 2 := fun r hr ↦ by
@@ -698,26 +286,15 @@ theorem measure_superlevel_add_one_le (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l)
   set E := superlevel f l
   have hEm : MeasurableSet E := (isOpen_superlevel hf.differentiableOn l).measurableSet
   set w : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (2 * r / (1 - r ^ 2) ^ 2)
-  set ind : ℝ → UnitAddCircle → ℝ≥0∞ := fun r t ↦ E.indicator 1 (r * toCircle t) with hind
-  have hindm : Measurable (Function.uncurry ind) := by
-    have h : Measurable fun q : ℝ × UnitAddCircle ↦ (q.1 : ℂ) * toCircle q.2 :=
-      (by fun_prop : Continuous fun q : ℝ × UnitAddCircle ↦
-        (q.1 : ℂ) * toCircle q.2).measurable
-    exact (measurable_one.indicator hEm).comp h
-  have hμ : mobiusMeasure E =
-      ∫⁻ t : UnitAddCircle, (∫⁻ r in Ioo (0 : ℝ) 1, w r * ind r t) ∂haarAddCircle := by
-    rw [← lintegral_indicator_one hEm, lintegral_mobiusMeasure_eq (measurable_one.indicator hEm),
-      lintegral_lintegral_swap]
-    · exact lintegral_congr fun r ↦ (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
-    · exact ((by fun_prop : Measurable fun q : UnitAddCircle × ℝ ↦ w q.2).mul
-        (hindm.comp measurable_swap)).aemeasurable
-  have hray : ∀ t : UnitAddCircle, (∫⁻ r in Ioo (0 : ℝ) 1, w r * ind r t) + 1 ≤
-      ENNReal.ofReal (1 / l) * ENNReal.ofReal (rayMax f l t) := fun t ↦ by
+  have hray : ∀ t : UnitAddCircle,
+      (∫⁻ r in Ioo (0 : ℝ) 1, w r * E.indicator 1 ((r : ℂ) * toCircle t)) + 1 ≤
+        ENNReal.ofReal (1 / l) * ENNReal.ofReal (rayMax f l t) := fun t ↦ by
     have h0 : ∃ r ∈ Ico (0 : ℝ) 1, l ≤ ‖f (r * toCircle t)‖ ^ 2 * (1 - r ^ 2) :=
       ⟨0, ⟨le_rfl, one_pos⟩, by simpa using hl0.le⟩
     obtain ⟨s, hs, hFs, hmax, hrm⟩ := exists_rayRadius hf hl t h0
     have hs2 : 0 < 1 - s ^ 2 := by nlinarith [hs.1, hs.2]
-    have hle : ∫⁻ r in Ioo (0 : ℝ) 1, w r * ind r t ≤ ∫⁻ r in Ioc 0 s, w r := by
+    have hle : ∫⁻ r in Ioo (0 : ℝ) 1, w r * E.indicator 1 ((r : ℂ) * toCircle t) ≤
+        ∫⁻ r in Ioc 0 s, w r := by
       rw [← lintegral_indicator measurableSet_Ioo, ← lintegral_indicator measurableSet_Ioc]
       refine lintegral_mono fun r ↦ ?_
       by_cases hr : r ∈ Ioo (0 : ℝ) 1
@@ -726,13 +303,13 @@ theorem measure_superlevel_add_one_le (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l)
       by_cases hrE : (r : ℂ) * toCircle t ∈ E
       swap
       · rw [indicator_of_mem hr]
-        simp only [hind, indicator_of_notMem hrE, mul_zero]
+        simp only [indicator_of_notMem hrE, mul_zero]
         exact zero_le
       have h1 := hrE.2
       rw [norm_mul_toCircle hr.1.le] at h1
       have h2 : r ∈ Ioc 0 s := ⟨hr.1, hmax r ⟨hr.1.le, hr.2⟩ h1.le⟩
       rw [indicator_of_mem hr, indicator_of_mem h2]
-      simp [hind, indicator_of_mem hrE]
+      simp [indicator_of_mem hrE]
     have hval : 1 / (1 - s ^ 2) = 1 / l * rayMax f l t := by
       rw [hrm]
       field_simp
@@ -745,13 +322,15 @@ theorem measure_superlevel_add_one_le (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l)
       ← ENNReal.ofReal_mul (by positivity), ← hval]
     simp
   calc mobiusMeasure E + 1
-      = ∫⁻ t : UnitAddCircle, ((∫⁻ r in Ioo (0 : ℝ) 1, w r * ind r t) + 1) ∂haarAddCircle := by
-        rw [hμ, lintegral_add_right _ measurable_const]
-        simp
+      = ∫⁻ t : UnitAddCircle, ((∫⁻ r in Ioo (0 : ℝ) 1,
+          w r * E.indicator 1 ((r : ℂ) * toCircle t)) + 1) ∂haarAddCircle := by
+        rw [mobiusMeasure_eq_lintegral_ray hEm, lintegral_add_right _ measurable_const]
+        simp [w]
     _ ≤ ∫⁻ t, ENNReal.ofReal (1 / l) * ENNReal.ofReal (rayMax f l t) ∂haarAddCircle :=
         lintegral_mono hray
     _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
+/-- `rayMax` is bounded by the radial maximal function. -/
 private lemma ofReal_rayMax_le (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l) (t : UnitAddCircle) :
     ENNReal.ofReal (rayMax f l t) ≤ (⨆ r ∈ Ico (0 : ℝ) 1, ‖f (r * toCircle t)‖ₑ) ^ 2 := by
   by_cases h : ∃ r ∈ Ico (0 : ℝ) 1, l ≤ ‖f (r * toCircle t)‖ ^ 2 * (1 - r ^ 2)
@@ -787,96 +366,90 @@ private lemma exists_measure_superlevel_add_one_le :
   rw [ENNReal.ofReal_sub _ zero_le_one, ENNReal.ofReal_one]
   exact ENNReal.le_sub_of_add_le_right ENNReal.one_ne_top h2
 
-/-- The estimate of Theorem 6 for `l` near `1`, from Lemma 4. -/
-private lemma measure_superlevel_le_of_exp_le {g : ℂ → ℂ} (hg : MemHardy 2 g)
-    (hg1 : hardyNorm 2 g = 1) {l : ℝ} (hl : Real.exp (-1) ≤ l) (hl1 : l < 1) :
-    mobiusMeasure (superlevel g l) ≤
-      ENNReal.ofReal (2 / (Real.exp 1 * Real.log 2) * Real.exp 1 ^ 2 * (1 / l - 1)) := by
-  set M : ℝ := 2 / (Real.exp 1 * Real.log 2)
-  have : 0 < M := by
-    have := Real.log_pos one_lt_two
-    positivity
-  have hl0 : 0 < l := (Real.exp_pos _).trans_le hl
-  have hlog : Real.log l < 0 := Real.log_neg hl0 hl1
-  have hlog1 : -1 ≤ Real.log l := (Real.le_log_iff_exp_le hl0).2 hl
-  set k : ℝ := 1 + 1 / (-Real.log l) with hk
-  have hk2 : 2 ≤ k := by
-    have h : 1 ≤ 1 / (-Real.log l) := by
-      rw [le_div_iff₀ (by linarith)]
-      linarith
-    linarith
+/-- Lemma 4 and Chebyshev's inequality in (12): the estimate of the superlevel sets by `U_g(k)`. -/
+private lemma mul_measure_superlevel_le {g : ℂ → ℂ} (hg : MemHardy 2 g) (hg1 : hardyNorm 2 g = 1)
+    {k l : ℝ} (hk : 2 ≤ k) (hl : l ∈ Ioo (0 : ℝ) 1) :
+    ENNReal.ofReal ((k - 1) * l ^ k) * mobiusMeasure (superlevel g l) ≤
+      ENNReal.ofReal (2 / (Real.exp 1 * Real.log 2)) := by
   have hk1 : 1 < k := by linarith
   have hk0 : 0 < k := by linarith
+  have hic := (interpConst_pos hk).le
   have hI : ENNReal.ofReal (k * (k - 1)) * ∫⁻ s in Ioo (0 : ℝ) 1,
-      ENNReal.ofReal (s ^ (k - 1)) * mobiusMeasure (superlevel g s) ≤ ENNReal.ofReal M := by
+      ENNReal.ofReal (s ^ (k - 1)) * mobiusMeasure (superlevel g s) ≤
+        ENNReal.ofReal (2 / (Real.exp 1 * Real.log 2)) := by
     rw [← bergmanNorm_rpow_eq_superlevel hk1 hg hg1]
-    have h := lemma4 hk2 hg
+    have h := lemma4 hk hg
     rw [hg1, mul_one] at h
-    have hic : 0 ≤ interpConst k := by
-      have h1 : (2 : ℤ) ≤ ⌊k⌋ := Int.le_floor.2 (by exact_mod_cast hk2)
-      have h2 : (2 : ℝ) ≤ (⌊k⌋ : ℝ) := by exact_mod_cast h1
-      exact div_nonneg (by linarith) (mul_nonneg (Real.rpow_nonneg (by linarith) _)
-        (Real.rpow_nonneg (by linarith) _))
-    have hexp : 1 / (2 * k) * (2 * k) = 1 := by field_simp
     refine (ENNReal.rpow_le_rpow h (by positivity)).trans ?_
     rw [ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hic _) (by positivity),
-      ← Real.rpow_mul hic, hexp, Real.rpow_one]
-    exact ENNReal.ofReal_le_ofReal (interpConst_le hk2)
+      ← Real.rpow_mul hic, one_div_mul_cancel (by positivity), Real.rpow_one]
+    exact ENNReal.ofReal_le_ofReal (interpConst_le hk)
   have hpow : ∫⁻ s in Ioc (0 : ℝ) l, ENNReal.ofReal (s ^ (k - 1)) =
       ENNReal.ofReal (l ^ k / k) := by
     have hint : IntervalIntegrable (fun s : ℝ ↦ s ^ (k - 1)) volume 0 l :=
       intervalIntegral.intervalIntegrable_rpow' (by linarith)
     rw [← ofReal_integral_eq_lintegral_ofReal hint.1 (ae_restrict_of_forall_mem
       measurableSet_Ioc fun s hs ↦ Real.rpow_nonneg hs.1.le _),
-      ← intervalIntegral.integral_of_le hl0.le, integral_rpow (Or.inl (by linarith)),
+      ← intervalIntegral.integral_of_le hl.1.le, integral_rpow (Or.inl (by linarith)),
       sub_add_cancel, Real.zero_rpow hk0.ne', sub_zero]
   have hmono : ENNReal.ofReal (l ^ k / k) * mobiusMeasure (superlevel g l) ≤
       ∫⁻ s in Ioo (0 : ℝ) 1,
         ENNReal.ofReal (s ^ (k - 1)) * mobiusMeasure (superlevel g s) := by
     rw [← hpow, ← lintegral_mul_const _ (by fun_prop)]
     refine (setLIntegral_mono' measurableSet_Ioc fun s hs ↦ ?_).trans
-      (lintegral_mono_set (Ioc_subset_Ioo_right hl1))
+      (lintegral_mono_set (Ioc_subset_Ioo_right hl.2))
     gcongr
     exact fun z hz ↦ ⟨hz.1, hs.2.trans_lt hz.2⟩
-  have hlk : l ^ k = l * Real.exp (-1) := by
-    rw [hk, Real.rpow_add hl0, Real.rpow_one, Real.rpow_def_of_pos hl0 (1 / -Real.log l)]
+  refine le_trans (le_of_eq ?_) ((mul_le_mul_right hmono _).trans hI)
+  rw [← mul_assoc, ← ENNReal.ofReal_mul (by nlinarith)]
+  congr 2
+  field_simp
+
+/-- For `k = 1 + 1 / |log l|`, `1 / e ≤ l < 1`, the constant `(k - 1) l^k` of the previous
+inequality is at least `1 / (e² (1 / l - 1))`. -/
+private lemma one_le_mul_rpow_mul {l : ℝ} (hl : Real.exp (-1) ≤ l) (hl1 : l < 1) :
+    1 ≤ 1 / (-Real.log l) * l ^ (1 + 1 / (-Real.log l)) * (Real.exp 1 ^ 2 * (1 / l - 1)) := by
+  have hl0 : 0 < l := (Real.exp_pos _).trans_le hl
+  have hlog : 0 < -Real.log l := neg_pos.2 (Real.log_neg hl0 hl1)
+  have hlk : l ^ (1 + 1 / (-Real.log l)) = l * Real.exp (-1) := by
+    rw [Real.rpow_add hl0, Real.rpow_one, Real.rpow_def_of_pos hl0 (1 / -Real.log l)]
     congr 2
-    have := hlog.ne
+    have := (neg_pos.1 hlog).ne
     field_simp
-  have hc : 0 < (k - 1) * l ^ k := by
-    have := Real.rpow_pos_of_pos hl0 k
-    have : 0 < k - 1 := by linarith
-    positivity
-  have h3 : ENNReal.ofReal ((k - 1) * l ^ k) * mobiusMeasure (superlevel g l) ≤
-      ENNReal.ofReal M := by
-    refine le_trans (le_of_eq ?_) ((mul_le_mul_right hmono _).trans hI)
-    rw [← mul_assoc, ← ENNReal.ofReal_mul (by nlinarith)]
-    congr 2
-    field_simp
-  have h4 : M ≤ (k - 1) * l ^ k * (M * Real.exp 1 ^ 2 * (1 / l - 1)) := by
-    have h5 : -Real.log l ≤ 1 / l - 1 := by
-      have := Real.log_le_sub_one_of_pos (inv_pos.2 hl0)
-      rwa [Real.log_inv, inv_eq_one_div] at this
-    have h6 : (k - 1) * l ^ k * (M * Real.exp 1 ^ 2 * (1 / l - 1)) =
-        M * (Real.exp 1 * l) * ((1 / l - 1) / (-Real.log l)) := by
-      have he : Real.exp (-1) * Real.exp 1 ^ 2 = Real.exp 1 := by
-        rw [sq, ← mul_assoc, ← Real.exp_add]
-        simp
-      rw [hlk, hk, add_sub_cancel_left]
-      linear_combination (M * l * (1 / l - 1) / (-Real.log l)) * he
-    have h7 : 1 ≤ Real.exp 1 * l := by
-      have := mul_le_mul_of_nonneg_left hl (Real.exp_pos 1).le
-      rwa [← Real.exp_add, add_neg_cancel, Real.exp_zero] at this
-    have h8 : 1 ≤ (1 / l - 1) / (-Real.log l) := by
-      rwa [le_div_iff₀ (by linarith), one_mul]
-    rw [h6]
-    calc M = M * 1 * 1 := by ring
-      _ ≤ _ := by gcongr
-  rw [← ENNReal.mul_le_mul_iff_right (a := ENNReal.ofReal ((k - 1) * l ^ k))
-    (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top]
+  have h5 : -Real.log l ≤ 1 / l - 1 := by
+    have := Real.log_le_sub_one_of_pos (inv_pos.2 hl0)
+    rwa [Real.log_inv, inv_eq_one_div] at this
+  have he : Real.exp (-1) * Real.exp 1 = 1 := by
+    rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  have h7 : 1 ≤ l * Real.exp 1 :=
+    he.symm.trans_le (mul_le_mul_of_nonneg_right hl (Real.exp_pos 1).le)
+  have h8 : 1 ≤ (1 / l - 1) / (-Real.log l) := by rwa [le_div_iff₀ hlog, one_mul]
+  refine (one_le_mul_of_one_le_of_one_le h7 h8).trans_eq ?_
+  rw [hlk]
+  linear_combination -(l * Real.exp 1 * (1 / l - 1) / (-Real.log l)) * he
+
+/-- The estimate of Theorem 6 for `l` near `1`, from Lemma 4. -/
+private lemma measure_superlevel_le_of_exp_le {g : ℂ → ℂ} (hg : MemHardy 2 g)
+    (hg1 : hardyNorm 2 g = 1) {l : ℝ} (hl : Real.exp (-1) ≤ l) (hl1 : l < 1) :
+    mobiusMeasure (superlevel g l) ≤
+      ENNReal.ofReal (2 / (Real.exp 1 * Real.log 2) * Real.exp 1 ^ 2 * (1 / l - 1)) := by
+  have hl0 : 0 < l := (Real.exp_pos _).trans_le hl
+  have hlog : 0 < -Real.log l := neg_pos.2 (Real.log_neg hl0 hl1)
+  have hk2 : 2 ≤ 1 + 1 / (-Real.log l) := by
+    have h : 1 ≤ 1 / (-Real.log l) := by
+      rw [le_div_iff₀ hlog]
+      linarith [(Real.le_log_iff_exp_le hl0).2 hl]
+    linarith
+  have h3 := mul_measure_superlevel_le hg hg1 hk2 ⟨hl0, hl1⟩
+  rw [add_sub_cancel_left] at h3
+  have hc : 0 < 1 / (-Real.log l) * l ^ (1 + 1 / (-Real.log l)) :=
+    mul_pos (by positivity) (Real.rpow_pos_of_pos hl0 _)
+  rw [← ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.2 hc).ne' ENNReal.ofReal_ne_top]
   refine h3.trans ?_
-  rw [← ENNReal.ofReal_mul hc.le]
-  exact ENNReal.ofReal_le_ofReal h4
+  rw [← ENNReal.ofReal_mul hc.le, mul_assoc (2 / _), mul_left_comm]
+  exact ENNReal.ofReal_le_ofReal (le_mul_of_one_le_right
+    (div_nonneg two_pos.le (mul_pos (Real.exp_pos 1) (Real.log_pos one_lt_two)).le)
+    (one_le_mul_rpow_mul hl hl1))
 
 /-- **Theorem 6.** -/
 theorem theorem6 : ∃ C : ℝ, ∀ f : ℂ → ℂ, MemHardy 2 f → hardyNorm 2 f = 1 →
@@ -910,35 +483,6 @@ theorem theorem6 : ∃ C : ℝ, ∀ f : ℂ → ℂ, MemHardy 2 f → hardyNorm 
     rw [h4]
     have := mul_le_mul_of_nonneg_left h5 h6
     linarith
-
-/-- The Hardy norms are homogeneous. -/
-lemma hardyNorm_const_mul (c : ℂ) (f : ℂ → ℂ) (p : ℝ≥0∞) :
-    hardyNorm p (fun z ↦ c * f z) = ‖c‖ₑ * hardyNorm p f := by
-  rw [hardyNorm, hardyNorm, ENNReal.mul_iSup]
-  refine iSup_congr fun r ↦ ?_
-  rw [ENNReal.mul_iSup]
-  exact iSup_congr fun _ ↦
-    eLpNorm_const_smul c (fun t : UnitAddCircle ↦ f (r * toCircle t)) p haarAddCircle
-
-private lemma memHardy_const_mul (c : ℂ) {p : ℝ≥0∞} (hf : MemHardy p f) :
-    MemHardy p (fun z ↦ c * f z) :=
-  ⟨hf.differentiableOn.const_mul c, by
-    rw [hardyNorm_const_mul]
-    exact ENNReal.mul_lt_top eNorm_lt_top hf.hardyNorm_lt_top⟩
-
-/-- A function of `H²` with a nonzero norm, divided by its norm. -/
-private lemma exists_normalized (hf : MemHardy 2 f) (h0 : hardyNorm 2 f ≠ 0) :
-    ∃ g : ℂ → ℂ, MemHardy 2 g ∧ hardyNorm 2 g = 1 ∧
-      ∀ z, f z = ((hardyNorm 2 f).toReal : ℂ) * g z := by
-  set N := (hardyNorm 2 f).toReal with hN
-  have hN0 : 0 < N := ENNReal.toReal_pos h0 hf.hardyNorm_lt_top.ne
-  refine ⟨fun z ↦ (N : ℂ)⁻¹ * f z, memHardy_const_mul _ hf, ?_, fun z ↦ ?_⟩
-  · have h : ‖(N : ℂ)⁻¹‖ₑ = (hardyNorm 2 f)⁻¹ := by
-      rw [← ofReal_norm, norm_inv, Complex.norm_real, Real.norm_of_nonneg hN0.le,
-        ENNReal.ofReal_inv_of_pos hN0, hN, ENNReal.ofReal_toReal hf.hardyNorm_lt_top.ne]
-    rw [hardyNorm_const_mul, h, ENNReal.inv_mul_cancel h0 hf.hardyNorm_lt_top.ne]
-  · rw [mul_inv_cancel_left₀]
-    exact_mod_cast hN0.ne'
 
 /-- `∫₀¹ l^{α - 1} (1 / l - 1) dl = 1 / (α (α - 1))`. -/
 private lemma lintegral_rpow_mul_inv_sub_one {α : ℝ} (hα : 1 < α) :
@@ -985,17 +529,11 @@ private lemma hardyBergman_two_of_superlevel {K : ℝ≥0} (hK : 1 ≤ K)
   rw [h2] at hf ⊢
   rw [div_self two_ne_zero, ENNReal.rpow_one]
   obtain rfl | hα1 := hα.eq_or_lt
-  · rw [bergmanNorm, ite_eq_left rfl, mul_one, h2]
+  · rw [bergmanNorm_one, mul_one, h2]
     exact le_mul_of_one_le_left zero_le (by exact_mod_cast hC1)
   by_cases h0 : hardyNorm 2 f = 0
   · have hz := (hardyNorm_eq_zero_iff hf.differentiableOn two_ne_zero).1 h0
-    have hb : bergmanNorm (ENNReal.ofReal (2 * α)) α f = 0 := by
-      rw [bergmanNorm, ite_eq_right hα1.ne']
-      have hball : ∀ᵐ z ∂bergmanMeasure α, z ∈ ball (0 : ℂ) 1 :=
-        (withDensity_absolutelyContinuous _ _).ae_le
-          ((withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_ball))
-      rw [eLpNorm_congr_ae (g := 0) (hball.mono fun z hz' ↦ hz hz'), eLpNorm_zero]
-    rw [hb]
+    rw [bergmanNorm_eq_zero _ _ hz]
     exact zero_le
   obtain ⟨g, hg, hg1, hfg⟩ := exists_normalized hf h0
   set N := (hardyNorm 2 f).toReal
@@ -1016,19 +554,13 @@ private lemma hardyBergman_two_of_superlevel {K : ℝ≥0} (hK : 1 ≤ K)
       refine (mul_le_mul_right hI _).trans_eq ?_
       rw [mul_left_comm, ← ENNReal.ofReal_mul hαα.le, mul_one_div_cancel hαα.ne',
         ENNReal.ofReal_one, mul_one, ENNReal.ofReal_coe_nnreal]
-    have h3 := ENNReal.rpow_le_rpow hpow (z := 1 / (2 * α)) (by positivity)
-    have h4 : 2 * α * (1 / (2 * α)) = 1 := by field_simp
-    rwa [← ENNReal.rpow_mul, h4, ENNReal.rpow_one,
-      ← ENNReal.coe_rpow_of_nonneg _ (by positivity)] at h3
+    rwa [ENNReal.coe_rpow_of_nonneg _ (by positivity), one_div,
+      ENNReal.le_rpow_inv_iff (by positivity)]
   have hfg' : f = fun z ↦ (N : ℂ) * g z := funext hfg
-  have hb : bergmanNorm (ENNReal.ofReal (2 * α)) α f =
-      ‖(N : ℂ)‖ₑ * bergmanNorm (ENNReal.ofReal (2 * α)) α g := by
-    rw [bergmanNorm, ite_eq_right hα1.ne', bergmanNorm, ite_eq_right hα1.ne', hfg']
-    exact eLpNorm_const_smul (N : ℂ) g _ _
   have hn : hardyNorm 2 f = ‖(N : ℂ)‖ₑ := by
     conv_lhs => rw [hfg']
     rw [hardyNorm_const_mul, hg1, mul_one]
-  rw [hb, hn, mul_comm (_ : ℝ≥0∞) ‖(N : ℂ)‖ₑ]
+  rw [hn, hfg', bergmanNorm_const_mul, mul_comm (_ : ℝ≥0∞) ‖(N : ℂ)‖ₑ]
   exact mul_le_mul_right hgb _
 
 /-- Theorem 6 with a constant `≥ 1`, as an element of `ℝ≥0`. -/
@@ -1044,8 +576,7 @@ private lemma exists_superlevel_bound : ∃ K : ℝ≥0, 1 ≤ K ∧ ∀ g : ℂ
     exact hl.2.le
 
 /-- The consequence `U_f(α) ≤ C` of Theorem 6: **the inequality (6) of Hardy and Littlewood** holds
-for
-all `α ≥ 1` and `p > 0` with the same constant `C_α = C`. -/
+for all `α ≥ 1` and `p > 0` with the same constant `C_α = C`. -/
 theorem exists_hardyBergman : ∃ C : ℝ≥0, ∀ α p : ℝ, 1 ≤ α → 0 < p → HardyBergman p α C := by
   obtain ⟨K, hK, h⟩ := exists_superlevel_bound
   refine ⟨K, fun α p hα hp ↦ (hardyBergman_iff hα two_pos hp K).1 fun f hf ↦ ?_⟩
@@ -1152,9 +683,9 @@ private lemma measurable_rayMax (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l) :
   have heq : rayMax f l ⁻¹' Ici c = Prod.snd '' K := by
     ext t
     have hval : ∀ s ∈ Ico (0 : ℝ) 1, ‖f (s * toCircle t)‖ ^ 2 * (1 - s ^ 2) = l →
-        ‖f (s * toCircle t)‖ ^ 2 = l / (1 - s ^ 2) ∧ 0 < 1 - s ^ 2 := fun s hs h ↦ by
-      have h1 : 0 < 1 - s ^ 2 := by nlinarith [hs.1, hs.2]
-      exact ⟨(eq_div_iff h1.ne').2 h, h1⟩
+        rayMax f l t = ‖f (s * toCircle t)‖ ^ 2 →
+          (c ≤ rayMax f l t ↔ c * (1 - s ^ 2) ≤ l) := fun s hs hFs hrm ↦ by
+      rw [hrm, ← hFs, mul_le_mul_iff_left₀ (by nlinarith [hs.1, hs.2])]
     constructor
     · intro (ht : c ≤ rayMax f l t)
       have hex : ∃ r ∈ Ico (0 : ℝ) 1, l ≤ ‖f (r * toCircle t)‖ ^ 2 * (1 - r ^ 2) := by
@@ -1166,15 +697,11 @@ private lemma measurable_rayMax (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l) :
         have h2 := hsmall _ (mul_toCircle_mem_ball hs t)
         rw [norm_mul_toCircle hs.1] at h2
         exact (h2 h.le).ne hFs
-      obtain ⟨h1, h2⟩ := hval s hs hFs
-      rw [hrm, h1, le_div_iff₀ h2] at ht
-      exact ⟨(⟨s, hs.1, hsr⟩, t), ⟨hFs.ge, ht⟩, rfl⟩
+      exact ⟨(⟨s, hs.1, hsr⟩, t), ⟨hFs.ge, (hval s hs hFs hrm).1 ht⟩, rfl⟩
     · rintro ⟨⟨⟨r, hr⟩, t'⟩, ⟨h1, h2⟩, rfl⟩
       obtain ⟨s, hs, hFs, hmax, hrm⟩ := exists_rayRadius hf hl t' ⟨r, hsub hr, h1⟩
       have hrs := hmax r (hsub hr) h1
-      obtain ⟨h3, h4⟩ := hval s hs hFs
-      change c ≤ rayMax f l t'
-      rw [hrm, h3, le_div_iff₀ h4]
+      refine (hval s hs hFs hrm).2 ?_
       refine le_trans (mul_le_mul_of_nonneg_left ?_ hc.le) h2
       have := hr.1
       gcongr
@@ -1220,9 +747,8 @@ private lemma tendsto_rayMax (hf : MemHardy 2 f) (hf0 : ¬ EqOn f 0 (ball 0 1)) 
   obtain ⟨a, ha, hsub⟩ := (mem_nhdsLT_iff_exists_Ioo_subset' (by norm_num : (0 : ℝ) < 1)).1 h
   obtain ⟨r, hr, har, hfr⟩ := exists_ne_zero_on_ray hf.differentiableOn hf0 t ha
   have hpos : 0 < ‖f (r * toCircle t)‖ ^ 2 * (1 - r ^ 2) := by
-    have : 0 < 1 - r ^ 2 := by nlinarith [hr.1, hr.2]
-    have := norm_pos_iff.2 hfr
-    positivity
+    have h := norm_sq_mul_pos (mul_toCircle_mem_ball hr t) hfr
+    rwa [norm_mul_toCircle hr.1] at h
   rw [Filter.mem_map]
   filter_upwards [Ioo_mem_nhdsGT hpos] with l hl
   obtain ⟨s, hs, -, hmax, hrm⟩ := exists_rayRadius hf hl.1 t ⟨r, hr, hl.2.le⟩
@@ -1248,14 +774,7 @@ theorem tendsto_lintegral_rayMax (hf : MemHardy 2 f) :
     exact tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun l hl ↦ (h l hl).symm)
   have h2 : ENNReal.ofReal 2 = 2 := ENNReal.ofReal_ofNat 2
   have hf2 : MemHardy (ENNReal.ofReal 2) f := by rwa [h2]
-  have hlim : ∫⁻ t, ‖radialLimit f t‖ₑ ^ 2 ∂haarAddCircle = hardyNorm 2 f ^ 2 := by
-    have h := eLpNorm_radialLimit two_pos hf2
-    rw [h2] at h
-    rw [← h]
-    have h3 := eLpNorm_nnreal_pow_eq_lintegral (f := radialLimit f) (μ := haarAddCircle)
-      (p := 2) two_ne_zero (aestronglyMeasurable_radialLimit two_pos hf2)
-    simpa using h3.symm
-  rw [← hlim]
+  rw [← lintegral_radialLimit_sq hf]
   refine tendsto_lintegral_filter_of_dominated_convergence
     (fun t ↦ (⨆ r ∈ Ico (0 : ℝ) 1, ‖f (r * toCircle t)‖ₑ) ^ 2) ?_ ?_ ?_ ?_
   · exact eventually_nhdsWithin_of_forall fun l hl ↦

@@ -10,14 +10,18 @@ public import ContractiveHardy.Bergman.Transfer
 /-!
 # Lemma 2, Theorem 1 and Corollary 3
 
+The logarithmic convexity (8) of the norms of `A²_α` with the case of equality, and its consequence:
+the inequality (6) for the exponent `α` gives (6) for the exponents `kα`. For `α = 1` this is the
+inequality of Carleman and Burbea.
+
 ## Implementation notes
 
 * In the converse part of `lemma2_eq_iff` the norms of `c (1 - w z)^{-α}` are computed from the
   binomial series (2): `‖f‖ = |c| (1 - |w|²)^{-α/2}`; so the formula (9) is not needed there.
 * In the direct part the first coefficients `a_0`, `b_0` are not zero, because `a_i b_j` is
   proportional both to `a_0 b_{i+j}` and to `a_{i+j} b_0`.
-* NOTEBOOK: the second statement of Lemma 2 ("equality if and only if ...") is false if one of the
-  functions is zero, and for a single function. `lemma2_eq_iff` states the corrected form.
+* There is equality in Lemma 2 also if one of the functions is zero, and always for a single
+  function; so `lemma2_eq_iff` has the first case as an alternative and asks for two functions.
 -/
 
 open MeasureTheory Metric Set Filter Topology AddCircle
@@ -33,8 +37,13 @@ variable {f g : ℂ → ℂ} {α β p : ℝ}
 private noncomputable def coeffTerm (α : ℝ) (f : ℂ → ℂ) (n : ℕ) : ℝ≥0∞ :=
   ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2 / binomCoeff α n)
 
+/-- The coefficient norm in terms of `coeffTerm`. -/
 private theorem coeffNorm_eq_tsum (α : ℝ) (f : ℂ → ℂ) :
     coeffNorm α f = (∑' n, coeffTerm α f n) ^ (1 / 2 : ℝ) := (rfl)
+
+/-- If the coefficient norm is finite, so is the sum of its terms. -/
+private theorem tsum_coeffTerm_ne_top (h : coeffNorm α f ≠ ∞) : ∑' n, coeffTerm α f n ≠ ∞ :=
+  fun h' ↦ h (by rw [coeffNorm_eq_tsum, h', ENNReal.top_rpow_of_pos (by positivity)])
 
 /-- The sum of the products `|a_i|² |b_j|² / (c_α(i) c_β(j))`, `i + j = n`. -/
 private theorem sum_coeffTerm_mul (hα : 0 < α) (hβ : 0 < β) (n : ℕ) :
@@ -73,6 +82,12 @@ theorem coeffNorm_mul_le (hα : 1 ≤ α) (hβ : 1 ≤ β) (hf : DifferentiableO
   gcongr with n
   exact coeffTerm_mul_le (one_pos.trans_le hα) (one_pos.trans_le hβ) hf hg n
 
+/-- A nonempty sum of exponents `α_i ≥ 1` is at least one. -/
+private theorem one_le_sum_exponent {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {α : ι → ℝ}
+    (hα : ∀ i, 1 ≤ α i) : 1 ≤ ∑ i ∈ s, α i := by
+  obtain ⟨i, hi⟩ := hs
+  exact (hα i).trans (Finset.single_le_sum (fun j _ ↦ zero_le_one.trans (hα j)) hi)
+
 /-- The inequality (8) for the functions of a nonempty finite set, in terms of the coefficients. -/
 private theorem coeffNorm_prod_le {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {α : ι → ℝ}
     (hα : ∀ i, 1 ≤ α i) {f : ι → ℂ → ℂ} (hf : ∀ i, DifferentiableOn ℂ (f i) (ball 0 1)) :
@@ -81,22 +96,14 @@ private theorem coeffNorm_prod_le {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
   | singleton a => simp
   | cons a s ha hs ih =>
     simp only [Finset.sum_cons, Finset.prod_cons]
-    refine (coeffNorm_mul_le (hα a) ?_ (hf a)
+    exact (coeffNorm_mul_le (hα a) (one_le_sum_exponent hs hα) (hf a)
       (DifferentiableOn.fun_finsetProd fun i _ ↦ hf i)).trans (by gcongr)
-    obtain ⟨i, hi⟩ := hs
-    exact (hα i).trans (Finset.single_le_sum (fun j _ ↦ zero_le_one.trans (hα j)) hi)
-
-private theorem one_le_sum_exponent {ι : Type*} [Fintype ι] [Nonempty ι] {α : ι → ℝ}
-    (hα : ∀ i, 1 ≤ α i) : 1 ≤ ∑ i, α i := by
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  exact (hα i).trans
-    (Finset.single_le_sum (fun j _ ↦ zero_le_one.trans (hα j)) (Finset.mem_univ i))
 
 /-- **Lemma 2**, the inequality (8). -/
 theorem lemma2 {ι : Type*} [Fintype ι] [Nonempty ι] {α : ι → ℝ} (hα : ∀ i, 1 ≤ α i) {f : ι → ℂ → ℂ}
     (hf : ∀ i, DifferentiableOn ℂ (f i) (ball 0 1)) :
     bergmanNorm 2 (∑ i, α i) (fun z ↦ ∏ i, f i z) ≤ ∏ i, bergmanNorm 2 (α i) (f i) := by
-  rw [← coeffNorm_eq_bergmanNorm (one_le_sum_exponent hα)
+  rw [← coeffNorm_eq_bergmanNorm (one_le_sum_exponent Finset.univ_nonempty hα)
     (DifferentiableOn.fun_finsetProd fun i _ ↦ hf i),
     Finset.prod_congr rfl fun i _ ↦ (coeffNorm_eq_bergmanNorm (hα i) (hf i)).symm]
   exact coeffNorm_prod_le Finset.univ_nonempty hα hf
@@ -137,6 +144,15 @@ private theorem hasSum_extremal (α : ℝ) (c : ℂ) {w z : ℂ} (hw : ‖w‖ <
   rw [one_div, ← Complex.cpow_neg] at h
   exact h.congr_fun fun n ↦ by rw [mul_pow]; ring
 
+/-- The term of the index `n` of the coefficient norm of `a (1 - w z)^{-α}`. -/
+private theorem norm_sq_div_binomCoeff (hα : 0 < α) (a w : ℂ) (n : ℕ) :
+    ‖a * binomCoeff α n * w ^ n‖ ^ 2 / binomCoeff α n =
+      ‖a‖ ^ 2 * (binomCoeff α n * (‖w‖ ^ 2) ^ n) := by
+  have := binomCoeff_pos hα n
+  rw [norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg this.le,
+    ← pow_mul, mul_comm 2 n, pow_mul]
+  field_simp
+
 /-- The coefficient norm of `c (1 - w z)^{-α}`. -/
 private theorem coeffNorm_extremal (hα : 0 < α) {c w : ℂ} (hw : ‖w‖ < 1)
     (hf : EqOn f (fun z ↦ c * (1 - w * z) ^ (-α : ℂ)) (ball 0 1)) :
@@ -146,18 +162,11 @@ private theorem coeffNorm_extremal (hα : 0 < α) {c w : ℂ} (hw : ‖w‖ < 1)
   have hw2 : ‖w‖ ^ 2 < 1 := by nlinarith [norm_nonneg w]
   have hpos : 0 < 1 - ‖w‖ ^ 2 := sub_pos.2 hw2
   have hs := (hasSum_binomCoeff_real α (sq_nonneg ‖w‖) hw2).mul_left (‖c‖ ^ 2)
-  have hterm : ∀ n, ‖taylorCoeff f n‖ ^ 2 / binomCoeff α n =
-      ‖c‖ ^ 2 * (binomCoeff α n * (‖w‖ ^ 2) ^ n) := by
-    intro n
-    have := binomCoeff_pos hα n
-    rw [hcoeff, norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg this.le,
-      ← pow_mul, mul_comm 2 n, pow_mul]
-    field_simp
   have hnn : ∀ n, 0 ≤ ‖c‖ ^ 2 * (binomCoeff α n * (‖w‖ ^ 2) ^ n) := fun n ↦ by
     have := binomCoeff_pos hα n
     positivity
   rw [coeffNorm_eq_tsum]
-  simp only [coeffTerm, hterm]
+  simp only [coeffTerm, hcoeff, norm_sq_div_binomCoeff hα]
   rw [← ENNReal.ofReal_tsum_of_nonneg hnn hs.summable, hs.tsum_eq,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
     Real.mul_rpow (sq_nonneg _) (Real.rpow_nonneg hpos.le _), ← Real.rpow_natCast ‖c‖,
@@ -207,10 +216,6 @@ private theorem div_mul_div_eq_of_coeffNorm_mul_eq (hα : 1 ≤ α) (hβ : 1 ≤
   have hβ0 : 0 < β := one_pos.trans_le hβ
   have h1 := binomCoeff_pos hα0
   have h2 := binomCoeff_pos hβ0
-  have htop : ∀ {γ : ℝ} {φ : ℂ → ℂ}, coeffNorm γ φ ≠ ∞ → ∑' n, coeffTerm γ φ n ≠ ∞ := by
-    intro γ φ hφ h'
-    rw [coeffNorm_eq_tsum, h', ENNReal.top_rpow_of_pos (by positivity)] at hφ
-    exact hφ rfl
   have hsum : ∑' n, coeffTerm (α + β) (fun z ↦ f z * g z) n =
       ∑' n, ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
         coeffTerm α f ij.1 * coeffTerm β g ij.2 := by
@@ -219,7 +224,7 @@ private theorem div_mul_div_eq_of_coeffNorm_mul_eq (hα : 1 ≤ α) (hβ : 1 ≤
     exact ENNReal.rpow_left_injective (by norm_num : (1 / 2 : ℝ) ≠ 0) h
   have hfin : ∑' n, coeffTerm (α + β) (fun z ↦ f z * g z) n ≠ ∞ := by
     rw [hsum, tsum_sum_antidiagonal_mul]
-    exact ENNReal.mul_ne_top (htop hfn) (htop hgn)
+    exact ENNReal.mul_ne_top (tsum_coeffTerm_ne_top hfn) (tsum_coeffTerm_ne_top hgn)
   have heq : ∀ n, coeffTerm (α + β) (fun z ↦ f z * g z) n =
       ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
         coeffTerm α f ij.1 * coeffTerm β g ij.2 := by
@@ -246,6 +251,46 @@ private theorem div_mul_div_eq_of_coeffNorm_mul_eq (hα : 1 ≤ α) (hβ : 1 ≤
   rw [key _ (i, j) (Finset.HasAntidiagonal.mem_antidiagonal.2 rfl),
     key _ (k, l) (Finset.HasAntidiagonal.mem_antidiagonal.2 hijkl.symm)]
 
+/-- Two sequences, not identically zero, whose products `A_i B_j` depend only on `i + j` are
+geometric with the same ratio. -/
+private theorem exists_eq_mul_pow_of_mul_eq {A B : ℕ → ℂ} (hA : ∃ i, A i ≠ 0) (hB : ∃ j, B j ≠ 0)
+    (h : ∀ {i j k l : ℕ}, i + j = k + l → A i * B j = A k * B l) :
+    A 0 ≠ 0 ∧ ∃ w, (∀ n, A n = A 0 * w ^ n) ∧ ∀ n, B n = B 0 * w ^ n := by
+  obtain ⟨i, hi⟩ := hA
+  obtain ⟨j, hj⟩ := hB
+  have hA0 : A 0 ≠ 0 := fun h0 ↦ mul_ne_zero hi hj <| by
+    rw [h (show i + j = 0 + (i + j) by lia), h0, zero_mul]
+  have hB0 : B 0 ≠ 0 := fun h0 ↦ mul_ne_zero hi hj <| by
+    rw [h (show i + j = (i + j) + 0 by lia), h0, mul_zero]
+  have hAn : ∀ n, A n = A 0 * (B 1 / B 0) ^ n := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      have : A (n + 1) = A n * (B 1 / B 0) := by
+        rw [mul_div_assoc', eq_div_iff hB0]
+        exact h rfl
+      rw [this, ih, pow_succ, mul_assoc]
+  refine ⟨hA0, B 1 / B 0, hAn, fun n ↦ mul_left_cancel₀ hA0 ?_⟩
+  rw [h (show 0 + n = n + 0 by lia), hAn n]
+  ring
+
+/-- The function `a (1 - w z)^{-α}` has infinite coefficient norm if `|w| ≥ 1`. -/
+private theorem norm_lt_one_of_coeffNorm_ne_top (hα : 1 ≤ α) {a w : ℂ} (ha : a ≠ 0)
+    (h : ∀ n, taylorCoeff f n = a * binomCoeff α n * w ^ n) (hf : coeffNorm α f ≠ ∞) :
+    ‖w‖ < 1 := by
+  have hle : ∀ n, ENNReal.ofReal (‖a‖ ^ 2 * (‖w‖ ^ 2) ^ n) ≤ coeffTerm α f n := by
+    intro n
+    rw [coeffTerm, h, norm_sq_div_binomCoeff (one_pos.trans_le hα)]
+    gcongr
+    exact le_mul_of_one_le_left (by positivity) (one_le_binomCoeff hα n)
+  have hs : Summable fun n ↦ ‖a‖ ^ 2 * (‖w‖ ^ 2) ^ n :=
+    (ENNReal.summable_toReal (ne_top_of_le_ne_top (tsum_coeffTerm_ne_top hf)
+      (tsum_le_tsum hle))).congr fun n ↦ ENNReal.toReal_ofReal (by positivity)
+  rw [summable_mul_left_iff (pow_ne_zero 2 (norm_ne_zero_iff.2 ha)),
+    summable_geometric_iff_norm_lt_one, Real.norm_of_nonneg (sq_nonneg _)] at hs
+  exact (sq_lt_one_iff₀ (norm_nonneg _)).1 hs
+
 /-- The case of equality in (8) for two functions which are not zero. -/
 private theorem exists_of_coeffNorm_mul_eq (hα : 1 ≤ α) (hβ : 1 ≤ β)
     (hf : DifferentiableOn ℂ f (ball 0 1)) (hg : DifferentiableOn ℂ g (ball 0 1))
@@ -263,59 +308,20 @@ private theorem exists_of_coeffNorm_mul_eq (hα : 1 ≤ α) (hβ : 1 ≤ β)
     Complex.ofReal_ne_zero.2 (binomCoeff_pos hβ0 n).ne'
   set A : ℕ → ℂ := fun n ↦ taylorCoeff f n / binomCoeff α n with hA
   set B : ℕ → ℂ := fun n ↦ taylorCoeff g n / binomCoeff β n with hB
-  have hAB : ∀ {i j k l : ℕ}, i + j = k + l → A i * B j = A k * B l :=
-    div_mul_div_eq_of_coeffNorm_mul_eq hα hβ hf hg hfn hgn h
-  obtain ⟨i, hi⟩ : ∃ i, A i ≠ 0 := by
-    by_contra! hc
-    refine hf0 ((forall_taylorCoeff_eq_zero_iff hf).1 fun n ↦ ?_)
-    simpa [hA, cα] using hc n
-  obtain ⟨j, hj⟩ : ∃ j, B j ≠ 0 := by
-    by_contra! hc
-    refine hg0 ((forall_taylorCoeff_eq_zero_iff hg).1 fun n ↦ ?_)
-    simpa [hB, cβ] using hc n
-  have hA0 : A 0 ≠ 0 := fun h0 ↦ mul_ne_zero hi hj <| by
-    rw [hAB (show i + j = 0 + (i + j) by lia), h0, zero_mul]
-  have hB0 : B 0 ≠ 0 := fun h0 ↦ mul_ne_zero hi hj <| by
-    rw [hAB (show i + j = (i + j) + 0 by lia), h0, mul_zero]
-  set w := B 1 / B 0 with hw
-  have hAn : ∀ n, A n = A 0 * w ^ n := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have : A (n + 1) = A n * w := by
-        rw [hw, mul_div_assoc', eq_div_iff hB0]
-        exact hAB rfl
-      rw [this, ih, pow_succ, mul_assoc]
-  have hBn : ∀ n, B n = B 0 * w ^ n := by
-    intro n
-    refine mul_left_cancel₀ hA0 ?_
-    rw [hAB (show 0 + n = n + 0 by lia), hAn n]
-    ring
+  obtain ⟨hA0, w, hAn, hBn⟩ : A 0 ≠ 0 ∧ ∃ w, (∀ n, A n = A 0 * w ^ n) ∧ ∀ n, B n = B 0 * w ^ n := by
+    refine exists_eq_mul_pow_of_mul_eq ?_ ?_
+      (div_mul_div_eq_of_coeffNorm_mul_eq hα hβ hf hg hfn hgn h)
+    · by_contra! hc
+      refine hf0 ((forall_taylorCoeff_eq_zero_iff hf).1 fun n ↦ ?_)
+      simpa [hA, cα] using hc n
+    · by_contra! hc
+      refine hg0 ((forall_taylorCoeff_eq_zero_iff hg).1 fun n ↦ ?_)
+      simpa [hB, cβ] using hc n
   have hfc : ∀ n, taylorCoeff f n = A 0 * binomCoeff α n * w ^ n := fun n ↦ by
     rw [mul_right_comm, ← hAn, hA, div_mul_cancel₀ _ (cα n)]
   have hgc : ∀ n, taylorCoeff g n = B 0 * binomCoeff β n * w ^ n := fun n ↦ by
     rw [mul_right_comm, ← hBn, hB, div_mul_cancel₀ _ (cβ n)]
-  have hw1 : ‖w‖ < 1 := by
-    have hfin : ∑' n, coeffTerm α f n ≠ ∞ := fun h' ↦ hfn <| by
-      rw [coeffNorm_eq_tsum, h', ENNReal.top_rpow_of_pos (by positivity)]
-    have hle : ∀ n, ENNReal.ofReal (‖A 0‖ ^ 2 * (‖w‖ ^ 2) ^ n) ≤ coeffTerm α f n := by
-      intro n
-      have hc := binomCoeff_pos hα0 n
-      refine ENNReal.ofReal_le_ofReal ?_
-      have : ‖taylorCoeff f n‖ ^ 2 / binomCoeff α n =
-          ‖A 0‖ ^ 2 * (‖w‖ ^ 2) ^ n * binomCoeff α n := by
-        rw [hfc, norm_mul, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hc.le,
-          ← pow_mul ‖w‖, mul_comm 2 n, pow_mul ‖w‖]
-        field_simp
-      rw [this]
-      exact le_mul_of_one_le_right (by positivity) (one_le_binomCoeff hα n)
-    have hs : Summable fun n ↦ ‖A 0‖ ^ 2 * (‖w‖ ^ 2) ^ n := by
-      refine (ENNReal.summable_toReal (ne_top_of_le_ne_top hfin (tsum_le_tsum hle))).congr
-        fun n ↦ ENNReal.toReal_ofReal (by positivity)
-    rw [summable_mul_left_iff (pow_ne_zero 2 (norm_ne_zero_iff.2 hA0)),
-      summable_geometric_iff_norm_lt_one, Real.norm_of_nonneg (sq_nonneg _)] at hs
-    exact (sq_lt_one_iff₀ (norm_nonneg _)).1 hs
+  have hw1 : ‖w‖ < 1 := norm_lt_one_of_coeffNorm_ne_top hα hA0 hfc hfn
   refine ⟨A 0, B 0, w, hw1, ?_, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
   · rw [hfc 1, hfc 0, binomCoeff_index_one, binomCoeff_zero, pow_one, pow_zero,
       Complex.ofReal_one, mul_one, mul_one]
@@ -351,19 +357,36 @@ private theorem coeffNorm_pair_eq {ι : Type*} [Fintype ι] {α : ι → ℝ}
   rcases t.eq_empty_or_nonempty with ht0 | ht0
   · simp only [ht0, Finset.prod_empty, Finset.sum_empty, mul_one, add_zero] at h
     exact h.ge
-  have h1 : 1 ≤ ∑ k ∈ t, α k := by
-    obtain ⟨k, hk⟩ := ht0
-    exact (hα k).trans (Finset.single_le_sum (fun l _ ↦ zero_le_one.trans (hα l)) hk)
   have hle : coeffNorm (α i + α j + ∑ k ∈ t, α k) (fun z ↦ f i z * f j z * ∏ k ∈ t, f k z) ≤
       coeffNorm (α i + α j) (fun z ↦ f i z * f j z) * ∏ k ∈ t, coeffNorm (α k) (f k) := by
     refine (coeffNorm_mul_le (f := fun z ↦ f i z * f j z) (g := fun z ↦ ∏ k ∈ t, f k z)
-      (by linarith [hα i, hα j]) h1 ((hf i).mul (hf j))
+      (by linarith [hα i, hα j]) (one_le_sum_exponent ht0 hα) ((hf i).mul (hf j))
       (DifferentiableOn.fun_finsetProd fun k _ ↦ hf k)).trans ?_
     gcongr
     exact coeffNorm_prod_le ht0 hα hf
   rw [h] at hle
   exact (ENNReal.mul_le_mul_iff_left (Finset.prod_ne_zero_iff.2 fun k _ ↦ h0 k)
     (ENNReal.prod_ne_top fun k _ ↦ htop k)).1 hle
+
+/-- There is equality in (8) for the functions `c_i (1 - w z)^{-α_i}`. -/
+private theorem coeffNorm_prod_extremal {ι : Type*} [Fintype ι] [Nonempty ι] {α : ι → ℝ}
+    (hα : ∀ i, 1 ≤ α i) {f : ι → ℂ → ℂ} {c : ι → ℂ} {w : ℂ} (hw : ‖w‖ < 1)
+    (hc : ∀ i, EqOn (f i) (fun z ↦ c i * (1 - w * z) ^ (-(α i) : ℂ)) (ball 0 1)) :
+    coeffNorm (∑ i, α i) (fun z ↦ ∏ i, f i z) = ∏ i, coeffNorm (α i) (f i) := by
+  have hpos : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
+  have hprod : EqOn (fun z ↦ ∏ i, f i z)
+      (fun z ↦ (∏ i, c i) * (1 - w * z) ^ (-(∑ i, α i : ℝ) : ℂ)) (ball 0 1) := by
+    intro z hz
+    simp only
+    rw [Finset.prod_congr rfl fun i _ ↦ hc i hz, Finset.prod_mul_distrib]
+    simp only [Complex.cpow_def_of_ne_zero (one_sub_mul_ne_zero hw (mem_ball_zero_iff.1 hz).le)]
+    rw [← Complex.exp_sum, Complex.ofReal_sum, ← Finset.sum_neg_distrib, Finset.mul_sum]
+  rw [coeffNorm_extremal (one_pos.trans_le (one_le_sum_exponent Finset.univ_nonempty hα)) hw hprod,
+    Finset.prod_congr rfl fun i _ ↦ coeffNorm_extremal (one_pos.trans_le (hα i)) hw (hc i),
+    ← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
+      mul_nonneg (norm_nonneg _) (Real.rpow_nonneg hpos.le _),
+    Finset.prod_mul_distrib, norm_prod, ← Real.rpow_sum_of_pos hpos, ← Finset.sum_div,
+    Finset.sum_neg_distrib]
 
 /-- **Lemma 2**, the case of equality in (8), for at least two functions. The paper does not mention
 that there is equality if one of the functions is zero. -/
@@ -375,8 +398,7 @@ theorem lemma2_eq_iff {ι : Type*} [Fintype ι] [Nontrivial ι] {α : ι → ℝ
           EqOn (f i) (fun z ↦ c i * (1 - w * z) ^ (-(α i) : ℂ)) (ball 0 1) := by
   classical
   have hd := fun i ↦ (hf i).differentiableOn
-  have hsum := one_le_sum_exponent hα
-  have hα0 := fun i ↦ one_pos.trans_le (hα i)
+  have hsum := one_le_sum_exponent Finset.univ_nonempty hα
   rw [← coeffNorm_eq_bergmanNorm hsum (DifferentiableOn.fun_finsetProd fun i _ ↦ hd i),
     Finset.prod_congr rfl fun i _ ↦ (coeffNorm_eq_bergmanNorm (hα i) (hd i)).symm]
   have htop : ∀ i, coeffNorm (α i) (f i) ≠ ∞ := fun i ↦ by
@@ -389,7 +411,7 @@ theorem lemma2_eq_iff {ι : Type*} [Fintype ι] [Nontrivial ι] {α : ι → ℝ
       Finset.prod_eq_zero (Finset.mem_univ i) (coeffNorm_eq_zero_of_eqOn hi)]
   rw [or_iff_right hz]
   have h0 : ∀ i, coeffNorm (α i) (f i) ≠ 0 := fun i h ↦
-    hz ⟨i, eqOn_of_coeffNorm_eq_zero (hα0 i) (hd i) h⟩
+    hz ⟨i, eqOn_of_coeffNorm_eq_zero (one_pos.trans_le (hα i)) (hd i) h⟩
   constructor
   · intro h
     obtain ⟨i₀, i₁, hi⟩ := exists_pair_ne ι
@@ -411,34 +433,10 @@ theorem lemma2_eq_iff {ι : Type*} [Fintype ι] [Nontrivial ι] {α : ι → ℝ
     choose c hc using all
     exact ⟨c, w, mem_ball_zero_iff.2 (pair i₁ hi.symm).1, hc⟩
   · rintro ⟨c, w, hw, hc⟩
-    rw [mem_ball_zero_iff] at hw
-    have hpos : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
-    have hprod : EqOn (fun z ↦ ∏ i, f i z)
-        (fun z ↦ (∏ i, c i) * (1 - w * z) ^ (-(∑ i, α i : ℝ) : ℂ)) (ball 0 1) := by
-      intro z hz'
-      have h1 : 1 - w * z ≠ 0 := by
-        rw [sub_ne_zero]
-        intro h
-        have : ‖w * z‖ < 1 := by
-          rw [norm_mul]
-          exact (mul_le_of_le_one_right (norm_nonneg _)
-            (mem_ball_zero_iff.1 hz').le).trans_lt hw
-        rw [← h, norm_one] at this
-        exact this.false
-      simp only
-      rw [Finset.prod_congr rfl fun i _ ↦ hc i hz', Finset.prod_mul_distrib]
-      simp only [Complex.cpow_def_of_ne_zero h1]
-      rw [← Complex.exp_sum, Complex.ofReal_sum, ← Finset.sum_neg_distrib, Finset.mul_sum]
-    rw [coeffNorm_extremal (one_pos.trans_le hsum) hw hprod,
-      Finset.prod_congr rfl fun i _ ↦ coeffNorm_extremal (hα0 i) hw (hc i),
-      ← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
-        mul_nonneg (norm_nonneg _) (Real.rpow_nonneg hpos.le _),
-      Finset.prod_mul_distrib, norm_prod, ← Real.rpow_sum_of_pos hpos, ← Finset.sum_div,
-      Finset.sum_neg_distrib]
+    exact coeffNorm_prod_extremal hα (mem_ball_zero_iff.1 hw) hc
 
-/-- **Corollary 3.** If (6) holds for one pair `p, α`, then `‖f‖_{A^{kpα}_{kα}} ≤ C_α^{2/p}
-‖f‖_{H^p}`
-for every `p` and every positive integer `k`. -/
+/-- **Corollary 3.** If (6) holds for one pair `p, α`, then
+`‖f‖_{A^{kpα}_{kα}} ≤ C_α^{2/p} ‖f‖_{H^p}` for every `p` and every positive integer `k`. -/
 theorem corollary3 {p' : ℝ} (hp : 0 < p) (hα : 1 ≤ α) {C : ℝ≥0} (h : HardyBergman p α C)
     (hp' : 0 < p') {k : ℕ} (hk : 1 ≤ k) : HardyBergman p' (k * α) C := by
   rcases hk.eq_or_lt with rfl | hk2
@@ -463,7 +461,7 @@ theorem corollary3 {p' : ℝ} (hp : 0 < p) (hα : 1 ≤ α) {C : ℝ≥0} (h : H
     nsmul_eq_mul] at hL
   rw [ENNReal.rpow_natCast (bergmanNorm 2 α f)]
   refine le_trans (le_of_eq ?_) hL
-  rw [bergmanNorm, bergmanNorm, ite_eq_right hkα.ne', ite_eq_right hkα.ne', e3,
+  rw [bergmanNorm_of_one_lt hkα, bergmanNorm_of_one_lt hkα, e3,
     ← eLpNorm_norm_rpow f (aestronglyMeasurable_bergmanMeasure _ hf.differentiableOn) hk0]
   refine eLpNorm_congr_norm_ae ?_ ?_ (.of_forall fun z ↦ ?_)
   · exact ((aestronglyMeasurable_bergmanMeasure _ hf.differentiableOn).norm.aemeasurable.pow_const
@@ -472,10 +470,9 @@ theorem corollary3 {p' : ℝ} (hp : 0 < p) (hα : 1 ≤ α) {C : ℝ≥0} (h : H
   · rw [Real.norm_of_nonneg (by positivity), norm_pow, Real.rpow_natCast]
 
 /-- **Theorem 1 (Carleman–Burbea).** The inequality (6) holds with `C_α = 1` if `α = k` is a
-positive
-integer. -/
+positive integer. -/
 theorem theorem1 (hp : 0 < p) {k : ℕ} (hk : 1 ≤ k) : HardyBergman p k 1 := by
-  have h1 : HardyBergman p 1 1 := fun f _ ↦ by simp [bergmanNorm]
+  have h1 : HardyBergman p 1 1 := fun f _ ↦ by simp [bergmanNorm_one]
   simpa using corollary3 hp le_rfl h1 hp hk
 
 /-- Conjecture 1 holds for `p = 2 / k`, `k` a positive integer. -/

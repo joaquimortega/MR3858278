@@ -5,15 +5,18 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import ContractiveHardy.Circle
 public import ContractiveHardy.Coefficients
-import TauCeti.MeasureTheory.Integral.Circle.Haar
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
+import TauCeti.MeasureTheory.Integral.ContinuousMap
 import AnalysisToolkit.CirclePolynomials.Hardy
 
 /-!
 # Hardy norms
 
 Circle means and monotonicity of the `H^p` norms, the norm of a function analytic in a neighbourhood
-of the closed disc, Parseval's identity for `H²` and the point evaluations (Section 1).
+of the closed disc, Parseval's identity for `H²`, the point evaluations (Section 1) and the
+approximation in `H²` by the Taylor polynomials.
 
 ## Implementation notes
 
@@ -30,27 +33,16 @@ namespace ContractiveHardy
 
 variable {f : ℂ → ℂ} {p : ℝ≥0∞}
 
-/-- The circle of radius `r` lies in the sphere of radius `|r|`. -/
-private lemma mul_toCircle_mem_sphere (r : ℝ) (t : UnitAddCircle) :
-    (r : ℂ) * toCircle t ∈ sphere (0 : ℂ) |r| := by
-  simp
-
 /-- A function continuous on a sphere is continuous along the circle of that radius. -/
 private lemma continuous_comp_circle {r : ℝ} (hf : ContinuousOn f (sphere 0 |r|)) :
     Continuous fun t : UnitAddCircle ↦ f (r * toCircle t) :=
-  hf.comp_continuous (continuous_const.mul (continuous_subtypeVal.comp continuous_toCircle))
-    (mul_toCircle_mem_sphere r)
+  hf.comp_continuous (continuous_mul_toCircle r) fun t ↦ by simp
 
+/-- The sphere of radius `r < R` lies in the ball of radius `R`. -/
 private lemma sphere_abs_subset_ball {r R : ℝ} (hr : r ∈ Ico 0 R) :
     sphere (0 : ℂ) |r| ⊆ ball 0 R := by
   rw [abs_of_nonneg hr.1]
   exact sphere_subset_closedBall.trans (closedBall_subset_ball hr.2)
-
-/-- The circle of radius `r < 1` lies in the unit disc, where `f` is continuous. -/
-private lemma continuous_comp_circle_of_differentiableOn
-    (hf : DifferentiableOn ℂ f (ball 0 1)) {r : ℝ} (hr : r ∈ Ico (0 : ℝ) 1) :
-    Continuous fun t : UnitAddCircle ↦ f (r * toCircle t) :=
-  continuous_comp_circle (hf.continuousOn.mono (sphere_abs_subset_ball hr))
 
 /-- Every point of the circle of radius `r > 0` is `r e(t)`. -/
 private lemma exists_mul_toCircle_eq {r : ℝ} (hr : 0 < r) {z : ℂ} (hz : z ∈ sphere (0 : ℂ) r) :
@@ -72,14 +64,10 @@ theorem eLpNorm_circle_eq {p : ℝ} (hp : 0 < p) {r : ℝ} (hf : ContinuousOn f 
   have hg := continuous_comp_circle hf
   have hgp : Continuous fun t : UnitAddCircle ↦ ‖f (r * toCircle t)‖ ^ p :=
     hg.norm.rpow_const fun _ ↦ Or.inr hp.le
-  have hint : ∫ t : UnitAddCircle, ‖f (r * toCircle t)‖ ^ p ∂haarAddCircle =
-      Real.circleAverage (fun z ↦ ‖f z‖ ^ p) 0 r := by
-    simpa only [add_zero] using
-      integral_haarAddCircle_comp_toCircle (T := 1) (fun z ↦ ‖f z‖ ^ p) 0 r
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hp).ne' ENNReal.ofReal_ne_top
-    hg.aestronglyMeasurable, ENNReal.toReal_ofReal hp.le, ← hint,
-    ofReal_integral_eq_lintegral_ofReal
-      (hgp.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
+  rw [one_div, ← ENNReal.rpow_rpow_inv hp.ne' (eLpNorm _ _ _),
+    eLpNorm_ofReal_rpow_eq_lintegral hg.aestronglyMeasurable hp,
+    circleAverage_eq_integral_toCircle,
+    ofReal_integral_eq_lintegral_ofReal hgp.integrable_of_compactSpace
       (ae_of_all _ fun _ ↦ by positivity)]
   congr 1
   refine lintegral_congr fun t ↦ ?_
@@ -107,8 +95,8 @@ private lemma eLpNorm_top_circle_mono (hf : DifferentiableOn ℂ f (ball 0 1)) {
     eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) ∞ haarAddCircle ≤
       eLpNorm (fun t : UnitAddCircle ↦ f (r' * toCircle t)) ∞ haarAddCircle := by
   have h0 : 0 < r' := hr.1.trans_lt h
-  have hg := continuous_comp_circle_of_differentiableOn hf hr
-  have hg' := continuous_comp_circle_of_differentiableOn hf hr'
+  have hg := continuous_comp_mul_toCircle hf.continuousOn hr
+  have hg' := continuous_comp_mul_toCircle hf.continuousOn hr'
   rw [eLpNorm_exponent_top hg.aestronglyMeasurable,
     eLpNorm_exponent_top hg'.aestronglyMeasurable]
   obtain ⟨t₀, ht₀⟩ := hg'.norm.exists_forall_ge_of_hasCompactSupport
@@ -165,51 +153,86 @@ theorem tendsto_eLpNorm_circle (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p 
     (OrderTop.bddAbove _)
   rwa [sSup_image] at h
 
+/-- The norm on a circle of radius `r < 1` is at most the Hardy norm. -/
+theorem eLpNorm_circle_le_hardyNorm (p : ℝ≥0∞) (f : ℂ → ℂ) {r : ℝ} (hr : r ∈ Ioo (0 : ℝ) 1) :
+    eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) p haarAddCircle ≤ hardyNorm p f :=
+  le_iSup₂ (f := fun s (_ : s ∈ Ioo (0 : ℝ) 1) ↦
+    eLpNorm (fun t : UnitAddCircle ↦ f (s * toCircle t)) p haarAddCircle) r hr
+
+/-- The Hardy norm depends only on the values in the disc. -/
+theorem hardyNorm_congr {g h : ℂ → ℂ} (e : EqOn g h (ball 0 1)) (p : ℝ≥0∞) :
+    hardyNorm p g = hardyNorm p h := by
+  refine iSup_congr fun r ↦ iSup_congr fun hr ↦ congrArg (eLpNorm · p haarAddCircle) ?_
+  exact funext fun t ↦ e (mul_toCircle_mem_ball (Ioo_subset_Ico_self hr) t)
+
+/-- The Hardy norms are homogeneous. -/
+theorem hardyNorm_const_mul (c : ℂ) (f : ℂ → ℂ) (p : ℝ≥0∞) :
+    hardyNorm p (fun z ↦ c * f z) = ‖c‖ₑ * hardyNorm p f := by
+  rw [hardyNorm, hardyNorm, ENNReal.mul_iSup]
+  refine iSup_congr fun r ↦ ?_
+  rw [ENNReal.mul_iSup]
+  exact iSup_congr fun _ ↦
+    eLpNorm_const_smul c (fun t : UnitAddCircle ↦ f (r * toCircle t)) p haarAddCircle
+
+/-- The Hardy spaces are closed under multiplication by constants. -/
+theorem memHardy_const_mul (c : ℂ) (hf : MemHardy p f) : MemHardy p (fun z ↦ c * f z) :=
+  ⟨hf.differentiableOn.const_mul c, by
+    rw [hardyNorm_const_mul]
+    exact ENNReal.mul_lt_top eNorm_lt_top hf.hardyNorm_lt_top⟩
+
+/-- A function of `H^p` with a nonzero norm, divided by its norm. -/
+theorem exists_normalized (hf : MemHardy p f) (h0 : hardyNorm p f ≠ 0) :
+    ∃ g : ℂ → ℂ, MemHardy p g ∧ hardyNorm p g = 1 ∧
+      ∀ z, f z = ((hardyNorm p f).toReal : ℂ) * g z := by
+  set N := (hardyNorm p f).toReal with hN
+  have hN0 : 0 < N := ENNReal.toReal_pos h0 hf.hardyNorm_lt_top.ne
+  refine ⟨fun z ↦ (N : ℂ)⁻¹ * f z, memHardy_const_mul _ hf, ?_, fun z ↦ ?_⟩
+  · have h : ‖(N : ℂ)⁻¹‖ₑ = (hardyNorm p f)⁻¹ := by
+      rw [← ofReal_norm, norm_inv, Complex.norm_real, Real.norm_of_nonneg hN0.le,
+        ENNReal.ofReal_inv_of_pos hN0, hN, ENNReal.ofReal_toReal hf.hardyNorm_lt_top.ne]
+    rw [hardyNorm_const_mul, h, ENNReal.inv_mul_cancel h0 hf.hardyNorm_lt_top.ne]
+  · rw [mul_inv_cancel_left₀]
+    exact_mod_cast hN0.ne'
+
+/-- A bound for the function is a bound for all its Hardy norms. -/
+theorem hardyNorm_le_of_norm_le (hf : ContinuousOn f (ball 0 1)) {M : ℝ}
+    (hM : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ≤ M) (p : ℝ≥0∞) : hardyNorm p f ≤ ENNReal.ofReal M := by
+  refine iSup₂_le fun r hr ↦ ?_
+  have hr' := Ioo_subset_Ico_self hr
+  refine (eLpNorm_le_of_ae_bound (continuous_comp_mul_toCircle hf hr').aestronglyMeasurable
+    (.of_forall fun t ↦ hM _ (mul_toCircle_mem_ball hr' t))).trans_eq ?_
+  rw [measure_univ, ENNReal.one_rpow, one_mul]
+
+/-- A function analytic in a neighbourhood of the closed disc belongs to all Hardy spaces. -/
+theorem memHardy_of_analyticOnNhd (hf : AnalyticOnNhd ℂ f (closedBall 0 1)) (p : ℝ≥0∞) :
+    MemHardy p f := by
+  obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn hf.continuousOn
+  have hd := hf.differentiableOn.mono ball_subset_closedBall
+  exact ⟨hd, (hardyNorm_le_of_norm_le hd.continuousOn
+    (fun z hz ↦ hM z (ball_subset_closedBall hz)) p).trans_lt ENNReal.ofReal_lt_top⟩
+
 /-- The norm on the unit circle is at most the Hardy norm (Fatou). -/
-private lemma eLpNorm_circle_le_hardyNorm (hf : ContinuousOn f (closedBall 0 1)) :
+private lemma eLpNorm_unitCircle_le_hardyNorm (hf : ContinuousOn f (closedBall 0 1)) :
     eLpNorm (fun t : UnitAddCircle ↦ f (toCircle t)) p haarAddCircle ≤ hardyNorm p f := by
-  set r : ℕ → ℝ := fun n ↦ 1 - 1 / ((n : ℝ) + 2) with hrdef
-  have hr : ∀ n, r n ∈ Ioo (0 : ℝ) 1 := fun n ↦ by
-    have h2 : (0 : ℝ) < n + 2 := by positivity
-    have h3 : 1 / ((n : ℝ) + 2) < 1 := by
-      rw [div_lt_one h2]
-      linarith [n.cast_nonneg (α := ℝ)]
-    have h4 : 0 < 1 / ((n : ℝ) + 2) := by positivity
-    exact ⟨by simp only [hrdef]; linarith, by simp only [hrdef]; linarith⟩
-  have hr1 : Tendsto r atTop (𝓝 1) := by
-    have h := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)
-    have h' := h.const_sub 1
-    rw [sub_zero] at h'
-    refine h'.congr fun n ↦ ?_
-    simp only [hrdef, Function.comp_apply, Nat.cast_add, Nat.cast_one]
-    ring
-  have hmem : ∀ (s : ℝ), s ∈ Icc (0 : ℝ) 1 → ∀ t : UnitAddCircle,
-      (s : ℂ) * toCircle t ∈ closedBall (0 : ℂ) 1 := fun s hs t ↦ by
-    simpa [abs_of_nonneg hs.1] using hs.2
-  have hcont : ∀ s ∈ Icc (0 : ℝ) 1, Continuous fun t : UnitAddCircle ↦ f (s * toCircle t) :=
-    fun s hs ↦ hf.comp_continuous
-      (continuous_const.mul (continuous_subtypeVal.comp continuous_toCircle)) (hmem s hs)
-  have h1 : Continuous fun t : UnitAddCircle ↦ f (toCircle t) := by
-    simpa using hcont 1 ⟨zero_le_one, le_rfl⟩
+  obtain ⟨r, -, hr, hr1⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
+  have hmem : ∀ n, ∀ t : UnitAddCircle, (r n : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := fun n ↦
+    mul_toCircle_mem_ball (Ioo_subset_Ico_self (hr n))
   refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (f := fun n (t : UnitAddCircle) ↦ f (r n * toCircle t))
-    (fun n ↦ (hcont _ (Ioo_subset_Icc_self (hr n))).aestronglyMeasurable) _
-    h1.aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans ?_
-  · have h2 : Tendsto (fun n ↦ (r n : ℂ) * toCircle t) atTop
-        (𝓝[closedBall 0 1] (toCircle t : ℂ)) := by
-      refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun n ↦
-        hmem _ (Ioo_subset_Icc_self (hr n)) t⟩
-      simpa using ((Complex.continuous_ofReal.tendsto 1).comp hr1).mul_const (toCircle t : ℂ)
-    exact (hf (toCircle t) (by simp)).tendsto.comp h2
-  · exact liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
-      le_iSup₂ (f := fun s (_ : s ∈ Ioo (0 : ℝ) 1) ↦
-        eLpNorm (fun t : UnitAddCircle ↦ f (s * toCircle t)) p haarAddCircle) (r n) (hr n))
+    (fun n ↦ (continuous_comp_mul_toCircle (hf.mono ball_subset_closedBall)
+      (Ioo_subset_Ico_self (hr n))).aestronglyMeasurable) _
+    (continuous_comp_toCircle hf).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)).trans
+    (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
+      eLpNorm_circle_le_hardyNorm p f (hr n)))
+  refine (hf (toCircle t) (by simp)).tendsto.comp (tendsto_nhdsWithin_iff.2
+    ⟨?_, Eventually.of_forall fun n ↦ ball_subset_closedBall (hmem n t)⟩)
+  simpa using ((Complex.continuous_ofReal.tendsto 1).comp hr1).mul_const (toCircle t : ℂ)
 
 /-- The Hardy norm of a function analytic in a larger disc is its norm on the circle. -/
 theorem hardyNorm_eq_eLpNorm {R : ℝ} (hR : 1 < R) (hf : DifferentiableOn ℂ f (ball 0 R))
     (hp : p ≠ 0) :
     hardyNorm p f = eLpNorm (fun t : UnitAddCircle ↦ f (toCircle t)) p haarAddCircle := by
   refine le_antisymm ?_
-    (eLpNorm_circle_le_hardyNorm (hf.continuousOn.mono (closedBall_subset_ball hR)))
+    (eLpNorm_unitCircle_le_hardyNorm (hf.continuousOn.mono (closedBall_subset_ball hR)))
   obtain ⟨S, hS1, hSR⟩ := exists_between hR
   have hS0 : 0 < S := one_pos.trans hS1
   have hg : DifferentiableOn ℂ (fun z ↦ f (S * z)) (ball 0 1) := by
@@ -255,8 +278,8 @@ theorem hardyNorm_dilate (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p ≠ 0)
 
 /-- The Hardy norms increase with the exponent. -/
 theorem hardyNorm_mono_exponent {q : ℝ≥0∞} (hpq : p ≤ q) (f : ℂ → ℂ) :
-    hardyNorm p f ≤ hardyNorm q f := by
-  exact iSup₂_mono fun _ _ ↦ eLpNorm_le_eLpNorm_of_exponent_le hpq
+    hardyNorm p f ≤ hardyNorm q f :=
+  iSup₂_mono fun _ _ ↦ eLpNorm_le_eLpNorm_of_exponent_le hpq
 
 /-- The Hardy norm vanishes only for the zero function. -/
 theorem hardyNorm_eq_zero_iff (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p ≠ 0) :
@@ -268,7 +291,7 @@ theorem hardyNorm_eq_zero_iff (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p �
         = 0 := by
       simp only [hardyNorm, ENNReal.iSup_eq_zero] at h
       exact h _ h2
-    have hg := continuous_comp_circle_of_differentiableOn hf (Ioo_subset_Ico_self h2)
+    have hg := continuous_comp_mul_toCircle hf.continuousOn (Ioo_subset_Ico_self h2)
     rw [eLpNorm_eq_zero_iff hp] at h0
     replace h0 := (hg.ae_eq_iff_eq haarAddCircle continuous_const).1 h0
     have hhalf : (0 : ℝ) < 1 / 2 := h2.1
@@ -289,7 +312,7 @@ theorem hardyNorm_eq_zero_iff (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p �
     refine le_antisymm (iSup₂_le fun r hr ↦ ?_) zero_le
     have : (fun t : UnitAddCircle ↦ f (r * toCircle t)) = 0 := by
       funext t
-      exact h (sphere_abs_subset_ball ⟨hr.1.le, hr.2⟩ (mul_toCircle_mem_sphere r t))
+      exact h (mul_toCircle_mem_ball ⟨hr.1.le, hr.2⟩ t)
     rw [this, eLpNorm_zero]
 
 /-- Parseval's identity for an absolutely convergent Fourier series with frequencies in `ℕ`. -/
@@ -307,31 +330,11 @@ private lemma eLpNorm_two_sq_of_hasSum_fourier {c : ℕ → ℂ} (hc : Summable 
   set e : ℕ → Lp ℂ 2 (haarAddCircle (T := (1 : ℝ))) := fun n ↦ AddCircle.fourierLp 2 n
   have hon : Orthonormal ℂ e := (AddCircle.orthonormal_fourier (T := 1)).comp _ Nat.cast_injective
   have hL : HasSum (fun n ↦ c n • e n) (T g) := by
-    have h := hsum.map T T.continuous
-    simpa only [Function.comp_def, map_smul] using h
-  have hcoef : ∀ n, inner ℂ (e n) (T g) = c n := fun n ↦ by
-    have h := hL.map (innerSL ℂ (e n)) (innerSL ℂ (e n)).continuous
-    refine h.unique ?_
-    have h' : HasSum (fun m ↦ if m = n then c n else 0) (c n) := hasSum_ite_eq n (c n)
-    refine h'.congr_fun fun m ↦ ?_
-    simp only [Function.comp_apply, innerSL_apply_apply, inner_smul_right,
-      orthonormal_iff_ite.1 hon]
-    split_ifs with h1 h2 h2
-    · rw [h2, mul_one]
-    · exact absurd h1.symm h2
-    · exact absurd h2.symm h1
-    · rw [mul_zero]
+    simpa only [Function.comp_def, map_smul] using hsum.map T T.continuous
   have hsq : HasSum (fun n ↦ ‖c n‖ ^ 2) (‖T g‖ ^ 2) := by
-    have h := hL.map (innerSL ℂ (T g)) (innerSL ℂ (T g)).continuous
-    have h' : HasSum (fun n ↦ ((‖c n‖ ^ 2 : ℝ) : ℂ)) ((‖T g‖ ^ 2 : ℝ) : ℂ) := by
-      have h2 : ((‖T g‖ ^ 2 : ℝ) : ℂ) = inner ℂ (T g) (T g) := by
-        rw [Complex.ofReal_pow]
-        exact (inner_self_eq_norm_sq_to_K (T g)).symm
-      rw [h2]
-      refine h.congr_fun fun n ↦ ?_
-      simp only [Function.comp_apply, innerSL_apply_apply, inner_smul_right]
-      rw [← inner_conj_symm (T g), hcoef, Complex.mul_conj', Complex.ofReal_pow]
-    exact Complex.hasSum_ofReal.1 h'
+    simpa only [norm_smul, hon.1, mul_one] using
+      TauCeti.hasSum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := ℂ)
+        (fun m n hmn ↦ by simp [inner_smul_left, inner_smul_right, hon.2 hmn]) hL
   have hnorm : eLpNorm g 2 haarAddCircle = ENNReal.ofReal ‖T g‖ := by
     rw [ofReal_norm, Lp.eNorm_def]
     exact (eLpNorm_congr_ae (ContinuousMap.coeFn_toLp haarAddCircle g)).symm
@@ -339,20 +342,18 @@ private lemma eLpNorm_two_sq_of_hasSum_fourier {c : ℕ → ℂ} (hc : Summable 
     ← hsq.tsum_eq, ENNReal.ofReal_tsum_of_nonneg (fun n ↦ sq_nonneg _) hsq.summable]
 
 /-- `M_2(r, f)² = ∑ |a_n|² r^{2n}`. -/
-private lemma eLpNorm_two_circle_sq (hf : DifferentiableOn ℂ f (ball 0 1)) {r : ℝ}
+theorem eLpNorm_two_circle_sq (hf : DifferentiableOn ℂ f (ball 0 1)) {r : ℝ}
     (hr : r ∈ Ioo (0 : ℝ) 1) :
     eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) 2 haarAddCircle ^ (2 : ℝ) =
       ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2 * (r ^ n) ^ 2) := by
-  have hmem : ∀ t : UnitAddCircle, (r : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := fun t ↦
-    sphere_abs_subset_ball ⟨hr.1.le, hr.2⟩ (mul_toCircle_mem_sphere r t)
+  have hr' := Ioo_subset_Ico_self hr
   have hnorm : ∀ n, ‖taylorCoeff f n * (r : ℂ) ^ n‖ = ‖taylorCoeff f n‖ * r ^ n := fun n ↦ by
     rw [norm_mul, norm_pow, Complex.norm_of_nonneg hr.1.le]
   have hc : Summable fun n ↦ ‖taylorCoeff f n * (r : ℂ) ^ n‖ :=
-    (hasSum_taylorCoeff hf (by simpa [abs_of_pos hr.1] using hr.2 :
-      (r : ℂ) ∈ ball (0 : ℂ) 1)).summable.norm
+    (hasSum_taylorCoeff hf (by simpa using mul_toCircle_mem_ball hr' 0)).summable.norm
   have h := eLpNorm_two_sq_of_hasSum_fourier hc
-    (g := ⟨_, continuous_comp_circle_of_differentiableOn hf (Ioo_subset_Ico_self hr)⟩) fun t ↦ by
-      refine (hasSum_taylorCoeff hf (hmem t)).congr_fun fun n ↦ ?_
+    (g := ⟨_, continuous_comp_mul_toCircle hf.continuousOn hr'⟩) fun t ↦ by
+      refine (hasSum_taylorCoeff hf (mul_toCircle_mem_ball hr' t)).congr_fun fun n ↦ ?_
       rw [AddCircle.fourier_apply, natCast_zsmul, toCircle_nsmul, Circle.coe_pow, mul_pow,
         mul_assoc]
   simpa only [ContinuousMap.coe_mk, hnorm, mul_pow] using h
@@ -379,27 +380,30 @@ private lemma iSup_tsum_mul_pow (a : ℕ → ℝ) :
     exact (sum_le_tsum s).trans (le_iSup₂ (f := fun r (_ : r ∈ Ioo (0 : ℝ) 1) ↦
       ∑' n, ENNReal.ofReal (a n * (r ^ n) ^ 2)) r hr)
 
+/-- `‖f‖_{H²}² = ∑ |a_n|²`. -/
+theorem hardyNorm_two_sq_eq_tsum (hf : DifferentiableOn ℂ f (ball 0 1)) :
+    hardyNorm 2 f ^ (2 : ℝ) = ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2) := by
+  have h : hardyNorm 2 f ^ (2 : ℝ) = ⨆ r ∈ Ioo (0 : ℝ) 1,
+      eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) 2 haarAddCircle ^ (2 : ℝ) := by
+    simp only [hardyNorm, ← ENNReal.orderIsoRpow_apply 2 two_pos, OrderIso.map_iSup]
+  rw [h, ← iSup_tsum_mul_pow]
+  exact iSup_congr fun r ↦ iSup_congr fun hr ↦ eLpNorm_two_circle_sq hf hr
+
+/-- `‖f‖_{H²} = (∑ |a_n|²)^{1/2}`. -/
+theorem hardyNorm_two_eq_tsum (hf : DifferentiableOn ℂ f (ball 0 1)) :
+    hardyNorm 2 f = (∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+  rw [← hardyNorm_two_sq_eq_tsum hf, ← ENNReal.rpow_mul]
+  norm_num
+
 /-- `‖f‖_{H²}² = ∑ |a_n|²`; this is the case `p = 2` of (3), where `c_1(n) = 1`. -/
 theorem coeffNorm_one_eq_hardyNorm (hf : DifferentiableOn ℂ f (ball 0 1)) :
     coeffNorm 1 f = hardyNorm 2 f := by
-  have h2 : (0 : ℝ) < 2 := two_pos
-  refine ENNReal.rpow_left_injective h2.ne' ?_
-  have h1 : coeffNorm 1 f ^ (2 : ℝ) = ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2) := by
-    rw [coeffNorm, ← ENNReal.rpow_mul]
-    norm_num [binomCoeff_one]
-  have h3 : hardyNorm 2 f ^ (2 : ℝ) = ⨆ r ∈ Ioo (0 : ℝ) 1,
-      eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) 2 haarAddCircle ^ (2 : ℝ) := by
-    simp only [hardyNorm, ← ENNReal.orderIsoRpow_apply 2 h2, OrderIso.map_iSup]
-  change coeffNorm 1 f ^ (2 : ℝ) = hardyNorm 2 f ^ (2 : ℝ)
-  rw [h1, h3, ← iSup_tsum_mul_pow]
-  exact iSup_congr fun r ↦ iSup_congr fun hr ↦ (eLpNorm_two_circle_sq hf hr).symm
+  simp only [hardyNorm_two_eq_tsum hf, coeffNorm, binomCoeff_one, div_one]
 
 /-- The point evaluations of `H²`: `|f(z)|² (1 - |z|²) ≤ ‖f‖²`. -/
 theorem norm_sq_mul_le (hf : MemHardy 2 f) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) ≤ (hardyNorm 2 f).toReal ^ 2 := by
-  have hsq : hardyNorm 2 f ^ (2 : ℝ) = ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2) := by
-    rw [← coeffNorm_one_eq_hardyNorm hf.differentiableOn, coeffNorm, ← ENNReal.rpow_mul]
-    norm_num [binomCoeff_one]
+  have hsq := hardyNorm_two_sq_eq_tsum hf.differentiableOn
   have hfin : ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2) ≠ ∞ :=
     hsq ▸ ENNReal.rpow_ne_top_of_nonneg zero_le_two hf.hardyNorm_lt_top.ne
   have hsa : Summable fun n ↦ ‖taylorCoeff f n‖ ^ 2 :=
@@ -432,5 +436,60 @@ theorem norm_sq_mul_le (hf : MemHardy 2 f) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 
   have h4 := pow_le_pow_left₀ (norm_nonneg _) (hfz.trans hle) 2
   rw [mul_pow, Real.sq_sqrt (inv_nonneg.2 h1.le), ← div_eq_mul_inv, le_div_iff₀ h1] at h4
   exact h4
+
+/-- The Taylor polynomial of `f` with the terms of degree `< N`. -/
+noncomputable def taylorPoly (f : ℂ → ℂ) (N : ℕ) : Polynomial ℂ :=
+  ∑ n ∈ Finset.range N, Polynomial.C (taylorCoeff f n) * Polynomial.X ^ n
+
+/-- The coefficients of the Taylor polynomial. -/
+private lemma coeff_taylorPoly (f : ℂ → ℂ) (N n : ℕ) :
+    (taylorPoly f N).coeff n = if n < N then taylorCoeff f n else 0 := by
+  simp [taylorPoly]
+
+/-- The Taylor polynomials do not increase the `H²` norm. -/
+theorem hardyNorm_taylorPoly_le (hf : DifferentiableOn ℂ f (ball 0 1)) (N : ℕ) :
+    hardyNorm 2 (fun z ↦ (taylorPoly f N).eval z) ≤ hardyNorm 2 f := by
+  rw [hardyNorm_two_eq_tsum hf, hardyNorm_two_eq_tsum (taylorPoly f N).differentiableOn]
+  refine ENNReal.rpow_le_rpow (_root_.tsum_le_tsum fun n ↦ ?_) (by norm_num)
+  rw [taylorCoeff_eval, coeff_taylorPoly]
+  split_ifs <;> simp
+
+/-- The norm of the difference of `f` and its Taylor polynomial is a tail of the series. -/
+private lemma hardyNorm_sub_taylorPoly (hf : DifferentiableOn ℂ f (ball 0 1)) (N : ℕ) :
+    hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z) =
+      (∑' k, ENNReal.ofReal (‖taylorCoeff f (k + N)‖ ^ 2)) ^ (1 / 2 : ℝ) := by
+  have hc : ∀ n, taylorCoeff (fun z ↦ f z - (taylorPoly f N).eval z) n =
+      if n < N then 0 else taylorCoeff f n := by
+    refine taylorCoeff_eq_of_hasSum fun z hz ↦
+      ((hasSum_taylorCoeff hf hz).sub (hasSum_coeff_mul_pow _ z)).congr_fun fun m ↦ ?_
+    rw [coeff_taylorPoly]
+    split_ifs <;> ring
+  have hd : DifferentiableOn ℂ (fun z ↦ f z - (taylorPoly f N).eval z) (ball 0 1) :=
+    hf.sub (taylorPoly f N).differentiableOn
+  rw [hardyNorm_two_eq_tsum hd,
+    ← Summable.sum_add_tsum_nat_add' (k := N) CompleteLattice.summable, Finset.sum_eq_zero,
+    zero_add]
+  · simp only [hc, ite_eq_right (not_lt.2 (Nat.le_add_left N _))]
+  · intro n hn
+    simp [hc, Finset.mem_range.1 hn]
+
+/-- The difference of `f ∈ H²` and its Taylor polynomial is in `H²`. -/
+theorem memHardy_sub_taylorPoly (hf : MemHardy 2 f) (N : ℕ) :
+    MemHardy 2 (fun z ↦ f z - (taylorPoly f N).eval z) := by
+  refine ⟨hf.differentiableOn.sub (taylorPoly f N).differentiableOn,
+    lt_of_le_of_lt ?_ hf.hardyNorm_lt_top⟩
+  rw [hardyNorm_sub_taylorPoly hf.differentiableOn, hardyNorm_two_eq_tsum hf.differentiableOn]
+  exact ENNReal.rpow_le_rpow (tsum_comp_le_tsum_of_injective (add_left_injective N)
+    fun n ↦ ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2)) (by norm_num)
+
+/-- The Taylor polynomials of `f ∈ H²` converge to `f` in `H²`. -/
+theorem tendsto_hardyNorm_sub_taylorPoly (hf : MemHardy 2 f) :
+    Tendsto (fun N ↦ hardyNorm 2 (fun z ↦ f z - (taylorPoly f N).eval z)) atTop (𝓝 0) := by
+  have hfin : ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2) ≠ ∞ :=
+    hardyNorm_two_sq_eq_tsum hf.differentiableOn ▸
+      ENNReal.rpow_ne_top_of_nonneg zero_le_two hf.hardyNorm_lt_top.ne
+  simp only [hardyNorm_sub_taylorPoly hf.differentiableOn]
+  have h := (ENNReal.tendsto_sum_nat_add _ hfin).ennrpow_const (1 / 2 : ℝ)
+  rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at h
 
 end ContractiveHardy

@@ -26,8 +26,7 @@ namespace ContractiveHardy
 variable {α p p' : ℝ}
 
 /-- An inequality between `H^p` and a Bergman space with the exponent `p s` for one `p` gives all
-the
-others: replace `f` by a power of `f`, after removing its zeros. -/
+the others: replace `f` by a power of `f`, after removing its zeros. -/
 theorem bergmanNorm_le_of_exponent {s β : ℝ} (hs : 0 < s) (hβ : 1 ≤ β) (hp : 0 < p) (hp' : 0 < p')
     {C : ℝ≥0} (h : ∀ f : ℂ → ℂ, MemHardy (ENNReal.ofReal p) f →
       bergmanNorm (ENNReal.ofReal (p * s)) β f ≤ (C : ℝ≥0∞) ^ (2 / p) * hardyNorm
@@ -36,11 +35,8 @@ theorem bergmanNorm_le_of_exponent {s β : ℝ} (hs : 0 < s) (hβ : 1 ≤ β) (h
     bergmanNorm (ENNReal.ofReal (p' * s)) β f ≤
       (C : ℝ≥0∞) ^ (2 / p') * hardyNorm (ENNReal.ofReal p') f := by
   by_cases hf0 : EqOn f 0 (ball 0 1)
-  · refine (bergmanNorm_mono_norm hβ (g := 0) hf.differentiableOn fun z hz ↦ ?_).trans ?_
-    · simp [hf0 hz]
-    have h0 : bergmanNorm (ENNReal.ofReal (p' * s)) β 0 = 0 := by
-      simp [bergmanNorm, hardyNorm]
-    simp [h0]
+  · rw [bergmanNorm_eq_zero _ _ hf0]
+    exact zero_le
   obtain ⟨ρ, hρ, hρ1, hρ0⟩ := exists_seq_radius hf.differentiableOn hf0
   refine bergmanNorm_le_of_dilate hβ hf.differentiableOn hρ hρ1 fun n ↦ ?_
   obtain ⟨g, hg, hg0, hle, heq⟩ :=
@@ -50,34 +46,24 @@ theorem bergmanNorm_le_of_exponent {s β : ℝ} (hs : 0 < s) (hβ : 1 ≤ β) (h
     bergmanNorm_eq_rpow_of_norm_eq hβ hp hp' hq hg hG fun z hz ↦ (hGg z hz).2
   have hY : hardyNorm (ENNReal.ofReal p') g ≤ hardyNorm (ENNReal.ofReal p') f := by
     rw [hardyNorm_eq_eLpNorm_of_analyticOnNhd hg (by simpa using hp')]
-    have hc : Continuous fun t : UnitAddCircle ↦ (toCircle t : ℂ) :=
-      continuous_subtypeVal.comp continuous_toCircle
-    have h1 : eLpNorm (fun t : UnitAddCircle ↦ g (toCircle t)) (ENNReal.ofReal p') haarAddCircle =
-        eLpNorm (fun t : UnitAddCircle ↦ f (ρ n * toCircle t)) (ENNReal.ofReal p')
-          haarAddCircle := by
-      refine eLpNorm_congr_norm_ae
-        (hg.continuousOn.comp_continuous hc fun t ↦ by simp).aestronglyMeasurable
-        (hf.differentiableOn.continuousOn.comp_continuous (continuous_const.mul hc)
-          fun t ↦ ?_).aestronglyMeasurable
-        (Eventually.of_forall fun t ↦ (heq _ (by simp)).symm)
-      simpa [abs_of_pos (hρ n).1] using (hρ n).2
-    rw [h1]
-    exact le_iSup₂ (f := fun r (_ : r ∈ Ioo (0 : ℝ) 1) ↦ eLpNorm
-      (fun t : UnitAddCircle ↦ f (r * toCircle t)) (ENNReal.ofReal p') haarAddCircle) (ρ n) (hρ n)
+    refine (eLpNorm_congr_norm_ae
+      (continuous_comp_toCircle hg.continuousOn).aestronglyMeasurable
+      (continuous_comp_mul_toCircle hf.differentiableOn.continuousOn
+        (Ioo_subset_Ico_self (hρ n))).aestronglyMeasurable
+      (Eventually.of_forall fun t ↦ (heq _ (by simp)).symm)).trans_le ?_
+    exact eLpNorm_circle_le_hardyNorm _ f (hρ n)
   have hGH : hardyNorm (ENNReal.ofReal p) G = hardyNorm (ENNReal.ofReal p') g ^ (p' / p) := by
-    simpa [bergmanNorm] using hrpow le_rfl one_pos
+    simpa only [mul_one, bergmanNorm_one] using hrpow le_rfl one_pos
   have hGmem : MemHardy (ENNReal.ofReal p) G := by
     refine ⟨hG.differentiableOn.mono ball_subset_closedBall, ?_⟩
     rw [hGH]
     exact ENNReal.rpow_lt_top_of_nonneg (div_pos hp' hp).le
       (hY.trans_lt hf.hardyNorm_lt_top).ne
   have hfg : bergmanNorm (ENNReal.ofReal (p' * s)) β (fun z ↦ f (ρ n * z)) ≤
-      bergmanNorm (ENNReal.ofReal (p' * s)) β g := by
-    refine bergmanNorm_mono_norm hβ (hf.differentiableOn.comp (by fun_prop) fun z hz ↦ ?_)
+      bergmanNorm (ENNReal.ofReal (p' * s)) β g :=
+    bergmanNorm_mono_norm hβ
+      (differentiableOn_dilate hf.differentiableOn (Ioo_subset_Icc_self (hρ n)))
       fun z hz ↦ hle z (ball_subset_closedBall hz)
-    rw [mem_ball_zero_iff] at hz ⊢
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hρ n).1.le]
-    exact (mul_le_of_le_one_right (hρ n).1.le hz.le).trans_lt (hρ n).2
   have hX := h G hGmem
   rw [hrpow hβ hs, hGH] at hX
   have hX' := ENNReal.rpow_le_rpow hX (div_pos hp hp').le
@@ -89,8 +75,8 @@ theorem bergmanNorm_le_of_exponent {s β : ℝ} (hs : 0 < s) (hβ : 1 ≤ β) (h
 
 /-- The inequality (6) does not depend on `p`. For `p = 2` it is (5). -/
 theorem hardyBergman_iff (hα : 1 ≤ α) (hp : 0 < p) (hp' : 0 < p') (C : ℝ≥0) :
-    HardyBergman p α C ↔ HardyBergman p' α C := by
-  exact ⟨fun h _ hf ↦ bergmanNorm_le_of_exponent (by linarith) hα hp hp' h hf,
+    HardyBergman p α C ↔ HardyBergman p' α C :=
+  ⟨fun h _ hf ↦ bergmanNorm_le_of_exponent (by linarith) hα hp hp' h hf,
     fun h _ hf ↦ bergmanNorm_le_of_exponent (by linarith) hα hp' hp h hf⟩
 
 /-- The inequality (3) for `α = 2 / p` with the constant `C^α` is equivalent to (6) with `C_α = C`.

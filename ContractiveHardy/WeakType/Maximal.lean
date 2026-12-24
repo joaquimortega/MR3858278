@@ -9,9 +9,22 @@ public import ContractiveHardy.Hardy.Factorization
 import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.MeasureTheory.Integral.MaximalFunction.Doubling
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
+import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # The radial maximal function and radial limits
+
+The maximal theorem of Hardy and Littlewood on `H²` and on `H^p`, the theorem of Fatou on radial
+limits, and the norm of a function of `H^p` as the norm of its radial limits.
+
+## Implementation notes
+
+The Poisson integral on a circle is bounded by the maximal function of the circle, because the
+Poisson kernel is a decreasing function of the distance (`kernelProfile`); the `L²` bound of the
+maximal function is the interpolation theorem of Marcinkiewicz of Tau Ceti. The case of `H^p` is
+reduced to `H²` by the factorization of Riesz.
 -/
 
 open MeasureTheory Metric Set Filter Topology AddCircle
@@ -27,12 +40,9 @@ variable {f : ℂ → ℂ} {p : ℝ}
 
 /-- The Haar measure of the circle is doubling. -/
 private lemma isDoubling_haar : IsDoubling (haarAddCircle : Measure UnitAddCircle) 2 := by
-  have hv : (haarAddCircle : Measure UnitAddCircle) = volume := by
-    rw [volume_eq_smul_haarAddCircle]
-    simp
   refine isDoubling_iff.2 fun x r ↦ ?_
-  rw [hv, ← measure_congr closedBall_ae_eq_ball, ← measure_congr closedBall_ae_eq_ball,
-    volume_closedBall, volume_closedBall]
+  rw [UnitAddCircle.haarAddCircle_eq_volume, ← measure_congr closedBall_ae_eq_ball,
+    ← measure_congr closedBall_ae_eq_ball, volume_closedBall, volume_closedBall]
   rw [show ((2 : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul (by norm_num)]
   apply ENNReal.ofReal_le_ofReal
   rcases le_total 1 (2 * r) with h | h
@@ -61,50 +71,24 @@ private lemma exists_lintegral_uncentered_le : ∃ C : ℝ≥0, ∀ v : UnitAddC
     (fun g _ s ↦ mul_meas_lt_uncenteredMaximalFunction_le isDoubling_haar g s)
     (fun g _ ↦ .of_forall fun x ↦ by simpa using uncenteredMaximalFunction_le_eLpNormEssSup _ g x)
 
-private lemma norm_mul_toCircle {r : ℝ} (hr : 0 ≤ r) (t : UnitAddCircle) :
-    ‖(r : ℂ) * toCircle t‖ = r := by
-  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_of_nonneg hr]
-
-private lemma mul_toCircle_mem_ball {r : ℝ} (hr : r ∈ Ico (0 : ℝ) 1) (t : UnitAddCircle) :
-    (r : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := by
-  rw [mem_ball_zero_iff, norm_mul_toCircle hr.1]
-  exact hr.2
-
-private lemma continuous_circle (hf : DifferentiableOn ℂ f (ball 0 1)) {r : ℝ}
-    (hr : r ∈ Ico (0 : ℝ) 1) : Continuous fun t : UnitAddCircle ↦ f (r * toCircle t) :=
-  hf.continuousOn.comp_continuous (by fun_prop) (mul_toCircle_mem_ball hr)
-
 /-- A supremum of the moduli on circles is measurable, being lower semicontinuous. -/
 private lemma measurable_iSup_circle (hf : DifferentiableOn ℂ f (ball 0 1)) {S : Set ℝ}
     (hS : S ⊆ Ico 0 1) :
     Measurable fun t : UnitAddCircle ↦ ⨆ r ∈ S, ‖f (r * toCircle t)‖ₑ :=
   (lowerSemicontinuous_biSup fun _ hr ↦
-    (continuous_circle hf (hS hr)).eNorm.lowerSemicontinuous).measurable
-
-/-- The circle averages as integrals over `ℝ / ℤ`. -/
-private lemma circleAverage_eq_integral {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (F : ℂ → E) (ρ : ℝ) :
-    Real.circleAverage F 0 ρ = ∫ s : UnitAddCircle, F (ρ * toCircle s) ∂haarAddCircle := by
-  have hv : (haarAddCircle : Measure UnitAddCircle) = volume := by
-    rw [volume_eq_smul_haarAddCircle]
-    simp
-  have h (x : ℝ) : (ρ : ℂ) * toCircle (x : UnitAddCircle) = circleMap 0 ρ (2 * π * x) := by
-    rw [toCircle_apply_mk, Circle.coe_exp, circleMap_zero, div_one]
-  rw [hv, ← AddCircle.intervalIntegral_preimage 1 0]
-  simp only [h]
-  rw [intervalIntegral.integral_comp_mul_left (fun θ ↦ F (circleMap 0 ρ θ)) Real.two_pi_pos.ne',
-    Real.circleAverage_def]
-  simp
+    (continuous_comp_mul_toCircle hf.continuousOn (hS hr)).eNorm.lowerSemicontinuous).measurable
 
 /-- The Poisson kernel as a function of the distance on the circle. -/
 private noncomputable def kernelProfile (a d : ℝ) : ℝ :=
   (1 - a ^ 2) / (1 - 2 * a * Real.cos (2 * π * min d (1 / 2)) + a ^ 2)
 
+/-- The denominator of the Poisson kernel is positive. -/
 private lemma kernelProfile_den_pos {a : ℝ} (ha : a ∈ Ico (0 : ℝ) 1) (θ : ℝ) :
     0 < 1 - 2 * a * Real.cos θ + a ^ 2 := by
   have h1 : 0 < (1 - a) ^ 2 := pow_pos (sub_pos.2 ha.2) 2
   nlinarith [mul_le_mul_of_nonneg_left (Real.cos_le_one θ) ha.1]
 
+/-- The Poisson kernel decreases with the distance. -/
 private lemma antitoneOn_kernelProfile {a : ℝ} (ha : a ∈ Ico (0 : ℝ) 1) :
     AntitoneOn (fun d ↦ ENNReal.ofReal (kernelProfile a d)) (Ici 0) := by
   intro x hx y _ hxy
@@ -116,6 +100,7 @@ private lemma antitoneOn_kernelProfile {a : ℝ} (ha : a ∈ Ico (0 : ℝ) 1) :
     nlinarith [min_le_right y (1 / 2), Real.pi_pos]
   nlinarith [mul_le_mul_of_nonneg_left hcos ha.1]
 
+/-- The Poisson kernel in terms of the distance on the circle. -/
 private lemma poissonKernel_eq_kernelProfile {r ρ : ℝ} (hr : 0 ≤ r) (hrρ : r < ρ)
     (s t : UnitAddCircle) :
     poissonKernel 0 (r * toCircle t) (ρ * toCircle s) = kernelProfile (r / ρ) (dist s t) := by
@@ -162,7 +147,7 @@ private lemma enorm_le_uncentered (hf : DifferentiableOn ℂ f (ball 0 1)) {r ρ
     refine continuous_const.div (by fun_prop) fun s ↦ (kernelProfile_den_pos ha _).ne'
   have hrep {g : ℂ → ℂ} (hg : DiffContOnCl ℂ g (ball 0 ρ)) :
       ∫ s, k s • g (ρ * toCircle s) ∂haarAddCircle = g (r * toCircle t) := by
-    rw [← hg.circleAverage_poissonKernel_smul hw, circleAverage_eq_integral]
+    rw [← hg.circleAverage_poissonKernel_smul hw, circleAverage_eq_integral_toCircle]
     exact integral_congr_ae <| .of_forall fun s ↦ by
       simp [hk, poissonKernel_eq_kernelProfile hr hrρ]
   have hf' : DiffContOnCl ℂ f (ball 0 ρ) :=
@@ -172,10 +157,9 @@ private lemma enorm_le_uncentered (hf : DifferentiableOn ℂ f (ball 0 1)) {r ρ
       have := hrep (g := fun _ ↦ 1) diffContOnCl_const
       simp only [Complex.real_smul, mul_one] at this
       exact_mod_cast this
-    rw [← ofReal_integral_eq_lintegral_ofReal
-      (hkc.integrable_of_hasCompactSupport (.of_compactSpace _)) (.of_forall hk0), h,
+    rw [← ofReal_integral_eq_lintegral_ofReal hkc.integrable_of_compactSpace (.of_forall hk0), h,
       ENNReal.ofReal_one]
-  have huc : Continuous u := continuous_circle hf ⟨hρ0.le, hρ⟩
+  have huc : Continuous u := continuous_comp_mul_toCircle hf.continuousOn ⟨hρ0.le, hρ⟩
   calc ‖f (r * toCircle t)‖ₑ = ‖∫ s, k s • u s ∂haarAddCircle‖ₑ := by rw [hu, hrep hf']
     _ ≤ ∫⁻ s, ENNReal.ofReal (k s) * ‖u s‖ₑ ∂haarAddCircle := by
       refine (eNorm_integral_le_lintegral_eNorm _).trans_eq (lintegral_congr fun s ↦ ?_)
@@ -195,50 +179,29 @@ theorem exists_lintegral_radial_max_le : ∃ C : ℝ≥0, ∀ f : ℂ → ℂ, M
   obtain ⟨C, hC⟩ := exists_lintegral_uncentered_le
   refine ⟨C, fun f hf ↦ ?_⟩
   have hd := hf.differentiableOn
-  let ρ (n : ℕ) : ℝ := 1 - 1 / (n + 2)
-  have hρ (n : ℕ) : ρ n ∈ Ico (0 : ℝ) 1 := by
-    have h2 : (0 : ℝ) < n + 2 := by positivity
-    refine ⟨sub_nonneg.2 ?_, sub_lt_self _ (by positivity)⟩
-    rw [div_le_one h2]
-    linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-  have hρm : Monotone ρ := fun m n h ↦ by
-    dsimp only [ρ]
-    gcongr
+  obtain ⟨ρ, hρm, hρ', hρ1⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
+  have hρ (n : ℕ) : ρ n ∈ Ico (0 : ℝ) 1 := Ioo_subset_Ico_self (hρ' n)
   have hsub (n : ℕ) : Ico 0 (ρ n) ⊆ Ico (0 : ℝ) 1 := Ico_subset_Ico_right (hρ n).2.le
   let g (n : ℕ) (t : UnitAddCircle) : ℝ≥0∞ := ⨆ r ∈ Ico 0 (ρ n), ‖f (r * toCircle t)‖ₑ
   have hg (t : UnitAddCircle) :
       ⨆ r ∈ Ico (0 : ℝ) 1, ‖f (r * toCircle t)‖ₑ = ⨆ n, g n t := by
     refine le_antisymm (iSup₂_le fun r hr ↦ ?_) (iSup_le fun n ↦ biSup_mono (hsub n))
-    obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hr.2)
-    have h : r < ρ n := by
-      have : 1 / ((n : ℝ) + 2) ≤ 1 / (n + 1) := by gcongr; norm_num
-      dsimp only [ρ]
-      linarith
+    obtain ⟨n, h⟩ := (hρ1.eventually_const_lt hr.2).exists
     exact le_iSup_of_le n <| le_biSup (fun r : ℝ ↦ ‖f (r * toCircle t)‖ₑ) ⟨hr.1, h⟩
   have hbound (n : ℕ) : ∫⁻ t, g n t ^ 2 ∂haarAddCircle ≤ C * hardyNorm 2 f ^ 2 := by
     have huc : Continuous fun s : UnitAddCircle ↦ f (ρ n * toCircle s) :=
-      continuous_circle hd (hρ n)
+      continuous_comp_mul_toCircle hd.continuousOn (hρ n)
     have hle (t) : g n t ≤ uncenteredMaximalFunction haarAddCircle
         (fun s : UnitAddCircle ↦ f (ρ n * toCircle s)) t :=
       iSup₂_le fun r hr ↦ enorm_le_uncentered hd hr.1 hr.2 (hρ n).2 t
     refine (lintegral_mono fun t ↦ pow_le_pow_left (hle t) 2).trans <|
       (hC _ huc.aemeasurable).trans (mul_le_mul_right ?_ _)
-    have h2 := eLpNorm_nnreal_pow_eq_lintegral (μ := haarAddCircle) (p := 2) two_ne_zero
-      huc.aestronglyMeasurable
-    simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h2
-    rw [← h2]
+    rw [← eLpNorm_two_sq_eq_lintegral huc.aestronglyMeasurable]
     gcongr
-    have h0 : 0 < ρ n := by
-      have : 1 / ((n : ℝ) + 2) < 1 := by
-        rw [div_lt_one (by positivity)]
-        linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-      exact sub_pos.2 this
-    exact le_iSup₂ (f := fun r (_ : r ∈ Ioo (0 : ℝ) 1) ↦
-      eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) 2 haarAddCircle)
-      (ρ n) ⟨h0, (hρ n).2⟩
+    exact eLpNorm_circle_le_hardyNorm 2 f (hρ' n)
   simp only [hg, ENNReal.iSup_pow]
   rw [lintegral_iSup (fun n ↦ (measurable_iSup_circle hd (hsub n)).pow_const 2)
-    fun m n h t ↦ pow_le_pow_left (biSup_mono (Ico_subset_Ico_right (hρm h))) 2]
+    fun m n h t ↦ pow_le_pow_left (biSup_mono (Ico_subset_Ico_right (hρm.monotone h))) 2]
   exact iSup_le hbound
 
 /-- The maximal theorem on `H^p`, `0 < p < ∞`. -/
@@ -273,76 +236,24 @@ theorem lintegral_radial_max_lt_top (hp : 0 < p) (hf : MemHardy (ENNReal.ofReal 
         rw [← Real.rpow_mul (norm_nonneg _), div_mul_cancel₀ _ hp.ne', Real.rpow_two]
     _ ≤ _ := pow_le_pow_left (le_biSup (fun r : ℝ ↦ ‖G (r * toCircle t)‖ₑ) hr) 2
 
-/-- `‖f - q_N‖_{H²} → 0` for the Taylor polynomials `q_N` of `f ∈ H²`. -/
-private lemma tendsto_hardyNorm_sub_taylor (hf : MemHardy 2 f) :
-    Tendsto (fun N ↦ hardyNorm 2
-      (fun z ↦ f z - ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n)) atTop (𝓝 0) := by
-  have hnorm {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1)) :
-      hardyNorm 2 g = (∑' n, ‖taylorCoeff g n‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-    rw [← coeffNorm_one_eq_hardyNorm hg, coeffNorm]
-    congr 1
-    refine tsum_congr fun n ↦ ?_
-    rw [binomCoeff_one, div_one, ← ofReal_norm,
-      ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two, Real.rpow_two]
-  have hd (N : ℕ) : DifferentiableOn ℂ
-      (fun z ↦ f z - ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n) (ball 0 1) :=
-    hf.differentiableOn.sub (by fun_prop)
-  have hc (N n : ℕ) : taylorCoeff
-      (fun z ↦ f z - ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n) n =
-        if n < N then 0 else taylorCoeff f n := by
-    refine taylorCoeff_eq_of_hasSum (a := fun n ↦ if n < N then 0 else taylorCoeff f n)
-      (fun z hz ↦ ?_) n
-    have h1 : HasSum (fun n ↦ if n < N then taylorCoeff f n * z ^ n else 0)
-        (∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n) := by
-      have h : ∑ n ∈ Finset.range N, (if n < N then taylorCoeff f n * z ^ n else 0) =
-          ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n :=
-        Finset.sum_congr rfl fun n hn ↦ ite_eq_left (Finset.mem_range.1 hn)
-      exact h ▸ hasSum_sum_of_ne_finset_zero fun n hn ↦ ite_eq_right (by simpa using hn)
-    refine ((hasSum_taylorCoeff hf.differentiableOn hz).sub h1).congr_fun fun n ↦ ?_
-    split_ifs <;> simp
-  have htop : ∑' n, ‖taylorCoeff f n‖ₑ ^ (2 : ℝ) ≠ ∞ := fun h ↦ by
-    have := hf.hardyNorm_lt_top
-    rw [hnorm hf.differentiableOn, h, ENNReal.top_rpow_of_pos (by norm_num)] at this
-    exact lt_irrefl _ this
-  have htail (N : ℕ) : hardyNorm 2
-      (fun z ↦ f z - ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n) =
-        (∑' n, ‖taylorCoeff f (n + N)‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-    rw [hnorm (hd N)]
-    congr 1
-    have hsplit := Summable.sum_add_tsum_nat_add' (f := fun n ↦ ‖taylorCoeff
-      (fun z ↦ f z - ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n) n‖ₑ ^ (2 : ℝ)) (k := N)
-      CompleteLattice.summable
-    rw [← hsplit, Finset.sum_eq_zero, zero_add]
-    · exact tsum_congr fun n ↦ by rw [hc, ite_eq_right (by lia)]
-    · intro n hn
-      rw [hc, ite_eq_left (Finset.mem_range.1 hn), eNorm_zero,
-        ENNReal.zero_rpow_of_pos two_pos]
-  simp only [htail]
-  have := (ENNReal.tendsto_sum_nat_add _ htop).ennrpow_const (1 / 2 : ℝ)
-  rwa [ENNReal.zero_rpow_of_pos (by norm_num)] at this
-
 /-- Fatou's theorem on `H²`. -/
 private lemma ae_exists_tendsto_of_memHardy_two (hf : MemHardy 2 f) :
     ∀ᵐ t : UnitAddCircle ∂haarAddCircle,
       ∃ l, Tendsto (fun r : ℝ ↦ f (r * toCircle t)) (𝓝[<] 1) (𝓝 l) := by
   obtain ⟨C, hC⟩ := exists_lintegral_radial_max_le
-  let q (N : ℕ) (z : ℂ) : ℂ := ∑ n ∈ Finset.range N, taylorCoeff f n * z ^ n
+  let q (N : ℕ) (z : ℂ) : ℂ := (taylorPoly f N).eval z
   let M (N : ℕ) (t : UnitAddCircle) : ℝ≥0∞ :=
     ⨆ r ∈ Ico (0 : ℝ) 1, ‖f (r * toCircle t) - q N (r * toCircle t)‖ₑ
-  have hd (N : ℕ) : DifferentiableOn ℂ (fun z ↦ f z - q N z) (ball 0 1) :=
-    hf.differentiableOn.sub (by fun_prop)
   have hMm (N : ℕ) : Measurable fun t ↦ M N t ^ 2 :=
-    (measurable_iSup_circle (hd N) Subset.rfl).pow_const 2
+    (measurable_iSup_circle (memHardy_sub_taylorPoly hf N).differentiableOn
+      Subset.rfl).pow_const 2
   have hlim : Tendsto (fun N ↦ ∫⁻ t, M N t ^ 2 ∂haarAddCircle) atTop (𝓝 0) := by
-    have h0 := tendsto_hardyNorm_sub_taylor hf
-    have h1 : Tendsto (fun N ↦ (C : ℝ≥0∞) * hardyNorm 2 (fun z ↦ f z - q N z) ^ 2)
-        atTop (𝓝 0) := by
-      simpa [q] using ENNReal.Tendsto.const_mul (ENNReal.Tendsto.pow (n := 2) h0)
-        (.inr (ENNReal.coe_ne_top (r := C)))
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h1
-      (.of_forall fun _ ↦ zero_le) ?_
-    filter_upwards [h0.eventually_lt_const ENNReal.zero_lt_top] with N hN
-    exact hC _ ⟨hd N, hN⟩
+    have h1 := ENNReal.Tendsto.const_mul
+      (ENNReal.Tendsto.pow (n := 2) (tendsto_hardyNorm_sub_taylorPoly hf))
+      (.inr (ENNReal.coe_ne_top (r := C)))
+    rw [zero_pow two_ne_zero, mul_zero] at h1
+    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h1 (fun _ ↦ zero_le)
+      fun N ↦ hC _ (memHardy_sub_taylorPoly hf N)
   have hliminf : ∀ᵐ t ∂haarAddCircle, liminf (fun N ↦ M N t ^ 2) atTop = 0 := by
     have h : ∫⁻ t, liminf (fun N ↦ M N t ^ 2) atTop ∂haarAddCircle = 0 :=
       le_antisymm ((lintegral_liminf_le hMm).trans_eq hlim.liminf_eq) zero_le
@@ -410,19 +321,17 @@ private lemma exists_root_memHardy_two {g G : ℂ → ℂ} (hg : DifferentiableO
   refine lt_of_le_of_lt (iSup₂_le fun r hr ↦ ?_) (b := 1 + hardyNorm 2 G)
     (ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top, hG.hardyNorm_lt_top⟩)
   have hr' : r ∈ Ico (0 : ℝ) 1 := Ioo_subset_Ico_self hr
-  have hGm := (continuous_circle hG.differentiableOn hr').aestronglyMeasurable
-    (μ := haarAddCircle)
-  refine (eLpNorm_mono
-    (continuous_circle hHd hr').aestronglyMeasurable
+  have hGm := (continuous_comp_mul_toCircle hG.differentiableOn.continuousOn hr'
+    ).aestronglyMeasurable (μ := haarAddCircle)
+  refine (eLpNorm_mono (continuous_comp_mul_toCircle hHd.continuousOn hr').aestronglyMeasurable
     fun t ↦ hle _ (mul_toCircle_mem_ball hr' t)).trans ?_
   refine (eLpNorm_add_le one_le_two).trans (add_le_add ?_ ?_)
   · simp [eLpNorm_const _ two_ne_zero (IsProbabilityMeasure.ne_zero haarAddCircle)]
   · rw [eLpNorm_norm _ hGm]
-    exact le_iSup₂ (f := fun r (_ : r ∈ Ioo (0 : ℝ) 1) ↦
-      eLpNorm (fun t : UnitAddCircle ↦ G (r * toCircle t)) 2 haarAddCircle) r hr
+    exact eLpNorm_circle_le_hardyNorm 2 G hr
 
-/-- **Fatou's theorem**: the functions of `H^p`, `0 < p < ∞`, have radial limits almost everywhere.
--/
+/-- **Fatou's theorem**: the functions of `H^p`, `0 < p < ∞`, have radial limits almost
+everywhere. -/
 theorem ae_tendsto_radialLimit (hp : 0 < p) (hf : MemHardy (ENNReal.ofReal p) f) :
     ∀ᵐ t : UnitAddCircle ∂haarAddCircle,
       Tendsto (fun r : ℝ ↦ f (r * toCircle t)) (𝓝[<] 1) (𝓝 (radialLimit f t)) := by
@@ -435,12 +344,8 @@ theorem ae_tendsto_radialLimit (hp : 0 < p) (hf : MemHardy (ENNReal.ofReal p) f)
   · exact .of_forall fun t ↦ ⟨0, tendsto_const_nhds.congr' <|
       (hmem t).mono fun r hr ↦ (hf0 hr).symm⟩
   obtain ⟨B, G, hBd, hB, hG, hG0, ⟨g, hgd, hfg, hg⟩, -⟩ := exists_riesz_factorization hp hf hf0
-  have hBm : MemHardy 2 B := by
-    refine ⟨hBd, (iSup₂_le fun r hr ↦ ?_).trans_lt ENNReal.one_lt_top⟩
-    have hr' : r ∈ Ico (0 : ℝ) 1 := Ioo_subset_Ico_self hr
-    refine (eLpNorm_le_of_ae_bound (C := 1) (continuous_circle hBd hr').aestronglyMeasurable
-      (.of_forall fun t ↦ hB _ (mul_toCircle_mem_ball hr' t))).trans ?_
-    simp
+  have hBm : MemHardy 2 B :=
+    ⟨hBd, (hardyNorm_le_of_norm_le hBd.continuousOn hB 2).trans_lt ENNReal.ofReal_lt_top⟩
   obtain ⟨H, m, c, hH, hgH⟩ := exists_root_memHardy_two hgd hG hG0 hp hg
   filter_upwards [ae_exists_tendsto_of_memHardy_two hBm,
     ae_exists_tendsto_of_memHardy_two hH] with t ⟨lB, hlB⟩ ⟨lH, hlH⟩
@@ -451,41 +356,41 @@ theorem ae_tendsto_radialLimit (hp : 0 < p) (hf : MemHardy (ENNReal.ofReal p) f)
 /-- The radial limits are measurable. -/
 theorem aestronglyMeasurable_radialLimit (hp : 0 < p) (hf : MemHardy (ENNReal.ofReal p) f) :
     AEStronglyMeasurable (radialLimit f) haarAddCircle := by
-  let ρ (n : ℕ) : ℝ := 1 - 1 / (n + 1)
-  have hρ (n : ℕ) : ρ n ∈ Ico (0 : ℝ) 1 := by
-    refine ⟨sub_nonneg.2 ?_, sub_lt_self _ (by positivity)⟩
-    rw [div_le_one (by positivity)]
-    linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
-  have hρ1 : Tendsto ρ atTop (𝓝[<] 1) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun n ↦ (hρ n).2⟩
-    simpa [ρ] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1
+  obtain ⟨ρ, -, hρ, hρ1⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
+  have hρ1' : Tendsto ρ atTop (𝓝[<] 1) :=
+    tendsto_nhdsWithin_iff.2 ⟨hρ1, .of_forall fun n ↦ (hρ n).2⟩
   exact aestronglyMeasurable_of_tendsto_ae atTop
-    (fun n ↦ (continuous_circle hf.differentiableOn (hρ n)).aestronglyMeasurable)
-    ((ae_tendsto_radialLimit hp hf).mono fun t ht ↦ ht.comp hρ1)
+    (fun n ↦ (continuous_comp_mul_toCircle hf.differentiableOn.continuousOn
+      (Ioo_subset_Ico_self (hρ n))).aestronglyMeasurable)
+    ((ae_tendsto_radialLimit hp hf).mono fun t ht ↦ ht.comp hρ1')
 
 /-- The Hardy norm is the norm of the radial limits. -/
 theorem eLpNorm_radialLimit (hp : 0 < p) (hf : MemHardy (ENNReal.ofReal p) f) :
     eLpNorm (radialLimit f) (ENNReal.ofReal p) haarAddCircle = hardyNorm (ENNReal.ofReal p) f := by
-  have hp0 : ENNReal.ofReal p ≠ 0 := by simpa using hp
-  have hd := hf.differentiableOn
+  have hd := hf.differentiableOn.continuousOn
   have hev : ∀ᶠ r : ℝ in 𝓝[<] 1, r ∈ Ico (0 : ℝ) 1 := Ico_mem_nhdsLT one_pos
-  have hlim := ae_tendsto_radialLimit hp hf
-  have hm := aestronglyMeasurable_radialLimit hp hf
   have hint : Tendsto (fun r : ℝ ↦ ∫⁻ t : UnitAddCircle, ‖f (r * toCircle t)‖ₑ ^ p ∂haarAddCircle)
       (𝓝[<] 1) (𝓝 (∫⁻ t, ‖radialLimit f t‖ₑ ^ p ∂haarAddCircle)) := by
     refine tendsto_lintegral_filter_of_dominated_convergence
       (fun t ↦ (⨆ r ∈ Ico (0 : ℝ) 1, ‖f (r * toCircle t)‖ₑ) ^ p) ?_ ?_
       (lintegral_radial_max_lt_top hp hf).ne ?_
-    · exact hev.mono fun r hr ↦ (continuous_circle hd hr).eNorm.measurable.pow_const p
+    · exact hev.mono fun r hr ↦ (continuous_comp_mul_toCircle hd hr).eNorm.measurable.pow_const p
     · refine hev.mono fun r hr ↦ .of_forall fun t ↦ ENNReal.rpow_le_rpow ?_ hp.le
       exact le_biSup (fun r : ℝ ↦ ‖f (r * toCircle t)‖ₑ) hr
-    · exact hlim.mono fun t ht ↦ ht.eNorm.ennrpow_const p
-  refine tendsto_nhds_unique ?_ (tendsto_eLpNorm_circle hd hp0)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hm,
-    ENNReal.toReal_ofReal hp.le]
-  refine (hint.ennrpow_const (1 / p)).congr' (hev.mono fun r hr ↦ ?_)
-  refine ((eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
-    (continuous_circle hd hr).aestronglyMeasurable).trans ?_).symm
-  rw [ENNReal.toReal_ofReal hp.le]
+    · exact (ae_tendsto_radialLimit hp hf).mono fun t ht ↦ ht.eNorm.ennrpow_const p
+  have h := (tendsto_eLpNorm_circle hf.differentiableOn (p := .ofReal p)
+    (by simpa using hp)).ennrpow_const p
+  rw [← eLpNorm_ofReal_rpow_eq_lintegral (aestronglyMeasurable_radialLimit hp hf) hp] at hint
+  refine ENNReal.rpow_left_injective hp.ne' (tendsto_nhds_unique (hint.congr' ?_) h)
+  exact hev.mono fun r hr ↦ (eLpNorm_circle_rpow_eq_lintegral hd hr hp).symm
+
+/-- For `f ∈ H²`, the integral of `|f*|²` over the circle is `‖f‖²`. -/
+theorem lintegral_radialLimit_sq (hf : MemHardy 2 f) :
+    ∫⁻ t, ‖radialLimit f t‖ₑ ^ 2 ∂haarAddCircle = hardyNorm 2 f ^ 2 := by
+  have h2 : ENNReal.ofReal 2 = 2 := ENNReal.ofReal_ofNat 2
+  have h := eLpNorm_radialLimit two_pos (h2 ▸ hf)
+  rw [← eLpNorm_two_sq_eq_lintegral (aestronglyMeasurable_radialLimit two_pos (h2 ▸ hf))]
+  rw [h2] at h
+  rw [h]
 
 end ContractiveHardy

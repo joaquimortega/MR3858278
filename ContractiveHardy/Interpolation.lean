@@ -10,6 +10,14 @@ import TauCeti.MeasureTheory.Integral.RieszThorin
 
 /-!
 # Lemma 4 and Theorem 5
+
+The inequality between `H²` and `A^{2α}_α` with the constant of the paper, for real `α ≥ 2`, by the
+Riesz–Thorin theorem between the integers of Theorem 1, and the bound of this constant.
+
+## Implementation notes
+
+The weight of the Bergman norms is put into the operator, `a ↦ (∑ a_n z^n) (1 - |z|²)^{1/2}`, so
+that the measure `μ` is the same at both ends and no interpolation with change of measure is needed.
 -/
 
 open MeasureTheory Metric Set Filter Topology AddCircle
@@ -24,9 +32,7 @@ variable {f : ℂ → ℂ} {α p : ℝ}
 /-- The function `z ↦ g(z) (1 - |z|²)^{1/2}`, which carries the weight of the Bergman norms. -/
 private noncomputable def weighted (g : ℂ → ℂ) (z : ℂ) : ℂ := g z * (√(1 - ‖z‖ ^ 2) : ℝ)
 
-private lemma ae_mem_ball : ∀ᵐ z ∂mobiusMeasure, z ∈ ball (0 : ℂ) 1 :=
-  (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_ball)
-
+/-- The weighted function is measurable for the Möbius invariant measure. -/
 private lemma aestronglyMeasurable_weighted {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1)) :
     AEStronglyMeasurable (weighted g) mobiusMeasure := by
   refine AEStronglyMeasurable.mono_ac (withDensity_absolutelyContinuous _ _) ?_
@@ -46,7 +52,7 @@ private lemma bergmanNorm_eq_weighted (hα : 1 < α) {g : ℂ → ℂ}
       (hg.continuousOn.aestronglyMeasurable measurableSet_ball)
   have hρ : Measurable fun z : ℂ ↦ ENNReal.ofReal ((α - 1) * (1 - ‖z‖ ^ 2) ^ α) :=
     (by fun_prop : Measurable fun z : ℂ ↦ (α - 1) * (1 - ‖z‖ ^ 2) ^ α).ennreal_ofReal
-  rw [bergmanNorm, ite_eq_right hα.ne', bergmanMeasure,
+  rw [bergmanNorm_of_one_lt hα, bergmanMeasure,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
       (hgm.mono_ac (withDensity_absolutelyContinuous _ _)),
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top
@@ -56,7 +62,7 @@ private lemma bergmanNorm_eq_weighted (hα : 1 < α) {g : ℂ → ℂ}
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   congr 1
-  refine lintegral_congr_ae (ae_mem_ball.mono fun z hz ↦ ?_)
+  refine lintegral_congr_ae (ae_mem_ball_mobiusMeasure.mono fun z hz ↦ ?_)
   have hz' : 0 < 1 - ‖z‖ ^ 2 := by
     rw [mem_ball_zero_iff] at hz
     nlinarith [norm_nonneg z]
@@ -68,6 +74,10 @@ private lemma bergmanNorm_eq_weighted (hα : 1 < α) {g : ℂ → ℂ}
   rw [ENNReal.mul_rpow_of_nonneg _ _ h2α.le, hw, ENNReal.ofReal_mul (by linarith)]
   ring
 
+/-- `m - 1 ≠ 0` in `ℝ≥0` for an integer `m ≥ 2`. -/
+private lemma natCast_sub_one_ne_zero {m : ℕ} (hm : 2 ≤ m) : (m : ℝ≥0) - 1 ≠ 0 :=
+  (tsub_pos_of_lt (by exact_mod_cast hm)).ne'
+
 /-- `theorem1` for `p = 2`, as a bound for the weighted function. -/
 private lemma eLpNorm_weighted_le {m : ℕ} (hm : 2 ≤ m) {g : ℂ → ℂ} (hg : MemHardy 2 g) :
     eLpNorm (weighted g) (ENNReal.ofReal (2 * m)) mobiusMeasure ≤
@@ -76,9 +86,7 @@ private lemma eLpNorm_weighted_le {m : ℕ} (hm : 2 ≤ m) {g : ℂ → ℂ} (hg
   have h1 := theorem1 two_pos (show 1 ≤ m by lia) g (by simpa using hg)
   rw [bergmanNorm_eq_weighted (by linarith) hg.differentiableOn] at h1
   simp only [ENNReal.coe_one, ENNReal.one_rpow, one_mul, ENNReal.ofReal_ofNat] at h1
-  have hc : ((m : ℝ≥0) - 1) ≠ 0 := by
-    have : (1 : ℝ≥0) < m := by exact_mod_cast (show 1 < m by lia)
-    exact (tsub_pos_of_lt this).ne'
+  have hc := natCast_sub_one_ne_zero hm
   have he : ENNReal.ofReal ((m : ℝ) - 1) = (((m : ℝ≥0) - 1 : ℝ≥0) : ℝ≥0∞) := by
     rw [ENNReal.ofReal_sub _ zero_le_one]
     simp
@@ -91,6 +99,7 @@ private lemma eLpNorm_weighted_le {m : ℕ} (hm : 2 ≤ m) {g : ℂ → ℂ} (hg
 /-- The power series with the coefficients `a`. -/
 private noncomputable def series (a : ℕ → ℂ) (z : ℂ) : ℂ := ∑' n, a n * z ^ n
 
+/-- The power series with bounded coefficients converges in the disc. -/
 private lemma hasSum_series (a : SimpleFunc ℕ ℂ) {z : ℂ} (hz : z ∈ ball (0 : ℂ) 1) :
     HasSum (fun n ↦ a n * z ^ n) (series a z) := by
   obtain ⟨M, hM⟩ := a.exists_forall_norm_le
@@ -100,6 +109,7 @@ private lemma hasSum_series (a : SimpleFunc ℕ ℂ) {z : ℂ} (hz : z ∈ ball 
   rw [norm_mul, norm_pow]
   exact mul_le_mul_of_nonneg_right (hM n) (by positivity)
 
+/-- The sum of the power series is analytic in the disc. -/
 private lemma differentiableOn_series (a : SimpleFunc ℕ ℂ) :
     DifferentiableOn ℂ (series a) (ball 0 1) :=
   differentiableOn_of_hasSum fun _ hz ↦ hasSum_series a hz
@@ -110,46 +120,37 @@ private noncomputable def seriesOp : SimpleFunc ℕ ℂ →ₗ[ℂ] (ℂ →ₘ[
     (aestronglyMeasurable_weighted (differentiableOn_series a))
   map_add' a b := by
     rw [AEEqFun.mk_add_mk, AEEqFun.mk_eq_mk]
-    filter_upwards [ae_mem_ball] with z hz
+    filter_upwards [ae_mem_ball_mobiusMeasure] with z hz
     have h : series (a + b) z = series a z + series b z := by
       refine (hasSum_series (a + b) hz).unique ?_
       simpa [add_mul] using (hasSum_series a hz).add (hasSum_series b hz)
     simp [weighted, h, add_mul]
   map_smul' c a := by
     rw [RingHom.id_apply, AEEqFun.smul_mk, AEEqFun.mk_eq_mk]
-    filter_upwards [ae_mem_ball] with z hz
+    filter_upwards [ae_mem_ball_mobiusMeasure] with z hz
     have h : series (c • a) z = c * series a z := by
       refine (hasSum_series (c • a) hz).unique ?_
       simpa [mul_assoc] using (hasSum_series a hz).mul_left c
     simp [weighted, h, mul_assoc]
 
+/-- The norm of the operator is that of the weighted power series. -/
 private lemma eLpNorm_seriesOp (a : SimpleFunc ℕ ℂ) (q : ℝ≥0∞) :
     eLpNorm (seriesOp a) q mobiusMeasure = eLpNorm (weighted (series a)) q mobiusMeasure :=
   eLpNorm_congr_ae (AEEqFun.coeFn_mk _ _)
 
+/-- The norm of `ℓ²` as a sum. -/
 private lemma eLpNorm_two_count (a : ℕ → ℂ) :
-    eLpNorm a 2 Measure.count = (∑' n, ‖a n‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
+    eLpNorm a 2 Measure.count = (∑' n, ENNReal.ofReal (‖a n‖ ^ 2)) ^ (1 / 2 : ℝ) := by
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal two_ne_zero ENNReal.ofNat_ne_top
     (measurable_of_countable a).aestronglyMeasurable, lintegral_count]
-  simp
-
-/-- `‖∑ a_n z^n‖_{H²} = ‖a‖₂`, in terms of the coefficients of an analytic function. -/
-private lemma hardyNorm_two_eq_tsum {g : ℂ → ℂ} (hg : DifferentiableOn ℂ g (ball 0 1)) :
-    hardyNorm 2 g = (∑' n, ‖taylorCoeff g n‖ₑ ^ (2 : ℝ)) ^ (1 / 2 : ℝ) := by
-  rw [← coeffNorm_one_eq_hardyNorm hg, coeffNorm]
-  congr 1
-  refine tsum_congr fun n ↦ ?_
-  rw [binomCoeff_one, div_one, ← ofReal_norm,
-    ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two, Real.rpow_two]
+  simp [ENNReal.ofReal_pow]
 
 /-- The endpoint bounds of the interpolation. -/
 private lemma eLpNorm_seriesOp_le {m : ℕ} (hm : 2 ≤ m) (a : SimpleFunc ℕ ℂ) :
     eLpNorm (seriesOp a) (ENNReal.ofReal (2 * m)) mobiusMeasure ≤
       ↑(((m : ℝ≥0) - 1) ^ (-(1 / (2 * m)) : ℝ)) * eLpNorm a 2 Measure.count := by
   by_cases ha : eLpNorm a 2 Measure.count = ∞
-  · have hc : ((m : ℝ≥0) - 1) ≠ 0 := by
-      have : (1 : ℝ≥0) < m := by exact_mod_cast (show 1 < m by lia)
-      exact (tsub_pos_of_lt this).ne'
+  · have hc := natCast_sub_one_ne_zero hm
     rw [ha, ENNReal.mul_top (by simpa [NNReal.rpow_eq_zero_iff] using fun h ↦ absurd h hc)]
     exact le_top
   have hcoeff : ∀ n, taylorCoeff (series a) n = a n :=
@@ -212,7 +213,7 @@ private lemma eLpNorm_weighted_le_of_seriesOp {q C : ℝ≥0∞}
     · simp
   have hlim : ∀ᵐ z ∂mobiusMeasure,
       Tendsto (fun N ↦ weighted (series (a N)) z) atTop (𝓝 (weighted f z)) := by
-    filter_upwards [ae_mem_ball] with z hz
+    filter_upwards [ae_mem_ball_mobiusMeasure] with z hz
     refine Tendsto.mul_const _ ?_
     refine (hasSum_taylorCoeff hf.differentiableOn hz).tendsto_sum_nat.congr fun N ↦ ?_
     refine (HasSum.unique ?_ (hasSum_series (a N) hz))
@@ -240,6 +241,7 @@ private lemma interpConst_eq {k : ℕ} {θ : ℝ} (hθ : θ ∈ Ico (0 : ℝ) 1)
     ring
   rw [interpConst, h1, h2, Int.cast_natCast]
 
+/-- The integer and fractional parts of `α ≥ 2`. -/
 private lemma exists_nat_add_fract (hα : 2 ≤ α) :
     ∃ k : ℕ, ∃ θ ∈ Ico (0 : ℝ) 1, 2 ≤ k ∧ α = k + θ := by
   have h0 : 0 ≤ α := by linarith
@@ -247,7 +249,8 @@ private lemma exists_nat_add_fract (hα : 2 ≤ α) :
   · linarith [Nat.floor_le h0]
   · linarith [Nat.lt_floor_add_one α]
 
-private lemma interpConst_pos (hα : 2 ≤ α) : 0 < interpConst α := by
+/-- The constant of Lemma 4 is positive. -/
+theorem interpConst_pos (hα : 2 ≤ α) : 0 < interpConst α := by
   obtain ⟨k, θ, hθ, hk, rfl⟩ := exists_nat_add_fract hα
   have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
   have h1 : (0 : ℝ) < k - 1 := by linarith
@@ -340,6 +343,40 @@ theorem tendsto_interpConst : Tendsto interpConst atTop (𝓝 1) := by
     ((eventually_ge_atTop 3).mono fun α hα ↦ (hbounds α hα).1)
     ((eventually_ge_atTop 3).mono fun α hα ↦ (hbounds α hα).2)
 
+/-- `k log (k / (k - 1)) ≥ 1`. -/
+private lemma one_le_mul_log_sub_log {k : ℝ} (hk : 1 < k) :
+    1 ≤ k * (Real.log k - Real.log (k - 1)) := by
+  have hk1 : 0 < k - 1 := by linarith
+  have hk0 : 0 < k := by linarith
+  have := Real.one_sub_inv_le_log_of_pos (div_pos hk0 hk1)
+  rw [inv_div, Real.log_div hk0.ne' hk1.ne', one_sub_div hk0.ne', sub_sub_cancel,
+    div_le_iff₀ hk0] at this
+  linarith
+
+/-- `k log (k / (k - 1))` decreases in `k ≥ 2`; its value at `k = 2` is `2 log 2`. -/
+private lemma mul_log_sub_log_le {k : ℝ} (hk : 2 ≤ k) :
+    k * (Real.log k - Real.log (k - 1)) ≤ 2 * Real.log 2 := by
+  have hderiv : ∀ x : ℝ, 2 ≤ x → HasDerivAt (fun x ↦ x * (Real.log x - Real.log (x - 1)))
+      (1 * (Real.log x - Real.log (x - 1)) + x * (x⁻¹ - 1 / (x - 1))) x := fun x hx ↦
+    (hasDerivAt_id x).mul ((Real.hasDerivAt_log (by linarith)).sub
+      (((hasDerivAt_id x).sub_const 1).log (show x - 1 ≠ 0 by linarith)))
+  have hanti : AntitoneOn (fun x : ℝ ↦ x * (Real.log x - Real.log (x - 1))) (Ici 2) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 2)
+      (fun x hx ↦ (hderiv x hx).continuousAt.continuousWithinAt)
+      (fun x hx ↦ (hderiv x (interior_subset hx)).hasDerivWithinAt) fun x hx ↦ ?_
+    have hx2 : (2 : ℝ) ≤ x := interior_subset hx
+    have hx0 : (0 : ℝ) < x := by linarith
+    have hx1 : (0 : ℝ) < x - 1 := by linarith
+    have h := Real.log_le_sub_one_of_pos (div_pos hx0 hx1)
+    rw [Real.log_div hx0.ne' hx1.ne'] at h
+    have e : x * (x⁻¹ - 1 / (x - 1)) = -(x / (x - 1) - 1) := by
+      field_simp
+      ring
+    linarith
+  have h := hanti self_mem_Ici hk hk
+  norm_num at h
+  exact h
+
 /-- The bound of the constant of Lemma 4 in the proof of Theorem 5. -/
 theorem interpConst_le (hα : 2 ≤ α) : interpConst α ≤ 2 / (Real.exp 1 * Real.log 2) := by
   have hc := interpConst_pos hα
@@ -349,37 +386,9 @@ theorem interpConst_le (hα : 2 ≤ α) : interpConst α ≤ 2 / (Real.exp 1 * R
   have hk0 : (0 : ℝ) < k := by linarith
   set β := Real.log k - Real.log (k - 1) with hβ
   set u := (k : ℝ) * β with hu
-  -- `1 ≤ u`
-  have hu1 : 1 ≤ u := by
-    have := Real.one_sub_inv_le_log_of_pos (div_pos hk0 hk1)
-    rw [inv_div, Real.log_div hk0.ne' hk1.ne', ← hβ, one_sub_div hk0.ne', sub_sub_cancel] at this
-    rw [hu]
-    calc (1 : ℝ) = k * (1 / k) := by field_simp
-      _ ≤ k * β := mul_le_mul_of_nonneg_left this hk0.le
+  have hu1 : 1 ≤ u := one_le_mul_log_sub_log (by linarith)
   have hβ0 : 0 < β := pos_of_mul_pos_right (one_pos.trans_le hu1) hk0.le
-  -- `u` decreases in `k`
-  have hu2 : u ≤ 2 * Real.log 2 := by
-    have hderiv : ∀ x : ℝ, 2 ≤ x → HasDerivAt (fun x ↦ x * (Real.log x - Real.log (x - 1)))
-        (1 * (Real.log x - Real.log (x - 1)) + x * (x⁻¹ - 1 / (x - 1))) x := fun x hx ↦
-      (hasDerivAt_id x).mul ((Real.hasDerivAt_log (by linarith)).sub
-        (((hasDerivAt_id x).sub_const 1).log (show x - 1 ≠ 0 by linarith)))
-    have hanti : AntitoneOn (fun x : ℝ ↦ x * (Real.log x - Real.log (x - 1))) (Ici 2) := by
-      refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 2)
-        (fun x hx ↦ (hderiv x hx).continuousAt.continuousWithinAt)
-        (fun x hx ↦ (hderiv x (interior_subset hx)).hasDerivWithinAt) fun x hx ↦ ?_
-      have hx2 : (2 : ℝ) ≤ x := interior_subset hx
-      have hx0 : (0 : ℝ) < x := by linarith
-      have hx1 : (0 : ℝ) < x - 1 := by linarith
-      have h := Real.log_le_sub_one_of_pos (div_pos hx0 hx1)
-      rw [Real.log_div hx0.ne' hx1.ne'] at h
-      have e : x * (x⁻¹ - 1 / (x - 1)) = -(x / (x - 1) - 1) := by
-        field_simp
-        ring
-      linarith
-    have h := hanti (self_mem_Ici) hk' hk'
-    norm_num at h
-    rw [hu, hβ]
-    exact h
+  have hu2 : u ≤ 2 * Real.log 2 := mul_log_sub_log_le hk'
   -- the bound of the logarithm
   have hn : 0 < (k : ℝ) + θ - 1 := by linarith [hθ.1]
   have hlog : Real.log (interpConst (k + θ)) ≤ u - Real.log u - 1 := by

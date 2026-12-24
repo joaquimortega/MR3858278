@@ -5,8 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import ContractiveHardy.Hardy.Factorization
-public import ContractiveHardy.Necessity
+public import ContractiveHardy.Hardy.Basic
 
 /-!
 # Lemma 7 and Conjecture 3 for even integers
@@ -33,6 +32,7 @@ private noncomputable def powWeight (β : ℝ) (f : ℂ → ℂ) : ℕ → ℕ �
   | j + 1, n => ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
       powWeight β f j ij.1 * (‖taylorCoeff f ij.2‖ ^ 2 / binomCoeff β ij.2)
 
+/-- One factor. -/
 private theorem powWeight_one (β : ℝ) (f : ℂ → ℂ) (n : ℕ) :
     powWeight β f 1 n = ‖taylorCoeff f n‖ ^ 2 / binomCoeff β n := by
   rw [powWeight, Finset.sum_eq_single (0, n)]
@@ -44,6 +44,7 @@ private theorem powWeight_one (β : ℝ) (f : ℂ → ℂ) (n : ℕ) :
     simp [powWeight, this]
   · simp
 
+/-- The iterated convolutions are nonnegative. -/
 private theorem powWeight_nonneg (hβ : 0 < β) (f : ℂ → ℂ) (j n : ℕ) : 0 ≤ powWeight β f j n := by
   induction j generalizing n with
   | zero => rw [powWeight]; positivity
@@ -152,13 +153,7 @@ theorem lemma7 (hq : 0 < q) (hβ : 1 ≤ β)
     hardyNorm (ENNReal.ofReal (k * q)) f ≤ dirichletNorm (k * β) f := by
   have hk0 : (0 : ℝ) < k := Nat.cast_pos.2 hk
   refine iSup₂_le fun r hr ↦ ?_
-  have hmem : ∀ t : UnitAddCircle, (r : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := fun t ↦ by
-    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Circle.norm_coe, mul_one,
-      Real.norm_of_nonneg hr.1.le]
-    exact hr.2
-  have hcont : Continuous fun t : UnitAddCircle ↦ f (r * toCircle t) :=
-    hf.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtypeVal.comp continuous_toCircle)) hmem
+  have hcont := continuous_comp_mul_toCircle hf.continuousOn (Ioo_subset_Ico_self hr)
   have hpow : eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) (ENNReal.ofReal (k * q))
         haarAddCircle ^ (k : ℝ) =
       eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t) ^ k) (ENNReal.ofReal q)
@@ -169,9 +164,8 @@ theorem lemma7 (hq : 0 < q) (hβ : 1 ≤ β)
     · exact (hcont.norm.rpow_const fun _ ↦ Or.inr hk0.le).aestronglyMeasurable
     · rw [Real.norm_of_nonneg (by positivity), norm_pow, Real.rpow_natCast]
   rw [← ENNReal.rpow_le_rpow_iff hk0, hpow, ENNReal.rpow_natCast]
-  refine le_trans ?_ ((h _ (hf.pow k)).trans (dirichletNorm_pow_le hβ hf hk))
-  exact le_iSup₂ (f := fun (s : ℝ) (_ : s ∈ Ioo (0 : ℝ) 1) ↦
-    eLpNorm (fun t : UnitAddCircle ↦ f (s * toCircle t) ^ k) (ENNReal.ofReal q) haarAddCircle) r hr
+  exact (eLpNorm_circle_le_hardyNorm _ (fun z ↦ f z ^ k) hr).trans
+    ((h _ (hf.pow k)).trans (dirichletNorm_pow_le hβ hf hk))
 
 /-- For `q = 2`, (18) is an identity. -/
 theorem hardyNorm_two_eq_dirichletNorm {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball 0 1)) :

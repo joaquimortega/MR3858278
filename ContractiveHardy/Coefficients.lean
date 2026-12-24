@@ -9,6 +9,10 @@ public import ContractiveHardy.Defs
 
 /-!
 # Taylor coefficients and the numbers `c_α(n)`
+
+The coefficients of an analytic function in the disc and of a product, and the coefficients `c_α(n)`
+of the binomial series (2): the product formula, the convolution formula (9), the growth in `n` and
+the Beta integral.
 -/
 
 open MeasureTheory Metric Set Filter Topology AddCircle
@@ -19,25 +23,6 @@ public section
 namespace ContractiveHardy
 
 variable {f g : ℂ → ℂ} {α β : ℝ}
-
-/-- The norms of the terms of a power series that converges in the disc are summable. -/
-private theorem summable_norm_of_hasSum {a : ℕ → ℂ}
-    (h : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ a n * z ^ n) (f z)) {z : ℂ}
-    (hz : z ∈ ball (0 : ℂ) 1) : Summable fun n ↦ ‖a n * z ^ n‖ := by
-  rw [mem_ball_zero_iff] at hz
-  obtain ⟨r, hzr, hr1⟩ := exists_between hz
-  have hr0 : 0 < r := (norm_nonneg z).trans_lt hzr
-  have hr : (r : ℂ) ∈ ball (0 : ℂ) 1 := by
-    rwa [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg hr0.le]
-  obtain ⟨M, hM⟩ := (h r hr).summable.tendsto_atTop_zero.norm.bddAbove_range
-  refine Summable.of_nonneg_of_le (fun n ↦ norm_nonneg _) (fun n ↦ ?_)
-    ((summable_geometric_of_lt_one (div_nonneg (norm_nonneg z) hr0.le)
-      ((div_lt_one hr0).2 hzr)).mul_left M)
-  have hn : ‖a n‖ * r ^ n ≤ M := by
-    simpa [Real.norm_of_nonneg hr0.le] using hM (mem_range_self n)
-  calc ‖a n * z ^ n‖ = ‖a n‖ * r ^ n * (‖z‖ / r) ^ n := by
-        rw [norm_mul, norm_pow, div_pow]; field_simp
-    _ ≤ M * (‖z‖ / r) ^ n := by gcongr
 
 /-- A power series that converges in the disc is the power series of its sum, in the sense of
 `HasFPowerSeriesOnBall`. -/
@@ -50,15 +35,15 @@ private theorem hasFPowerSeriesOnBall_of_hasSum {a : ℕ → ℂ}
     have hr' : ((r : ℝ) : ℂ) ∈ ball (0 : ℂ) 1 := by
       rwa [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg r.coe_nonneg]
     refine FormalMultilinearSeries.le_radius_of_summable_norm _
-      ((summable_norm_of_hasSum h hr').congr fun n ↦ ?_)
+      ((h r hr').summable.norm.congr fun n ↦ ?_)
     rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow, Complex.norm_real,
       Real.norm_of_nonneg r.coe_nonneg]
   · rw [← ENNReal.ofReal_one, Metric.eball_ofReal] at hy
     simpa [FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using h y hy
 
 /-- An analytic function in the disc is the sum of its Taylor series. -/
-theorem hasSum_taylorCoeff (hf : DifferentiableOn ℂ f (ball 0 1)) {z : ℂ} (hz : z ∈ ball
-    (0 : ℂ) 1) :
+theorem hasSum_taylorCoeff (hf : DifferentiableOn ℂ f (ball 0 1)) {z : ℂ}
+    (hz : z ∈ ball (0 : ℂ) 1) :
     HasSum (fun n ↦ taylorCoeff f n * z ^ n) (f z) := by
   refine (Complex.hasSum_taylorSeries_on_ball hf hz).congr_fun fun n ↦ ?_
   simp only [taylorCoeff, sub_zero, smul_eq_mul]
@@ -73,8 +58,8 @@ theorem differentiableOn_of_hasSum {a : ℕ → ℂ}
 
 /-- Uniqueness of the coefficients of a power series. -/
 theorem taylorCoeff_eq_of_hasSum {a : ℕ → ℂ}
-    (h : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ a n * z ^ n) (f z))
-      (n : ℕ) : taylorCoeff f n = a n := by
+    (h : ∀ z ∈ ball (0 : ℂ) 1, HasSum (fun n ↦ a n * z ^ n) (f z)) (n : ℕ) :
+    taylorCoeff f n = a n := by
   have hf := differentiableOn_of_hasSum h
   have h₁ := (hasFPowerSeriesOnBall_of_hasSum h).hasFPowerSeriesAt
   have h₂ := (hasFPowerSeriesOnBall_of_hasSum
@@ -82,16 +67,28 @@ theorem taylorCoeff_eq_of_hasSum {a : ℕ → ℂ}
   exact congrFun (FormalMultilinearSeries.ofScalars_series_injective ℂ ℂ
     (h₂.eq_formalMultilinearSeries h₁)) n
 
+/-- The power series of a polynomial. -/
+theorem hasSum_coeff_mul_pow (h : Polynomial ℂ) (z : ℂ) :
+    HasSum (fun n ↦ h.coeff n * z ^ n) (h.eval z) := by
+  rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
+  exact hasSum_sum_of_ne_finset_zero fun m hm ↦ by
+    rw [Polynomial.notMem_support_iff.1 hm, zero_mul]
+
+/-- The Taylor coefficients of a polynomial are its coefficients. -/
+theorem taylorCoeff_eval (h : Polynomial ℂ) (n : ℕ) :
+    taylorCoeff (fun z ↦ h.eval z) n = h.coeff n :=
+  taylorCoeff_eq_of_hasSum (fun z _ ↦ hasSum_coeff_mul_pow h z) n
+
 /-- The coefficients of a product. -/
-theorem taylorCoeff_mul (hf : DifferentiableOn ℂ f (ball 0 1)) (hg : DifferentiableOn ℂ g
-    (ball 0 1))
-    (n : ℕ) : taylorCoeff (fun z ↦ f z * g z) n =
+theorem taylorCoeff_mul (hf : DifferentiableOn ℂ f (ball 0 1))
+    (hg : DifferentiableOn ℂ g (ball 0 1)) (n : ℕ) :
+    taylorCoeff (fun z ↦ f z * g z) n =
       ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, taylorCoeff f ij.1 * taylorCoeff g ij.2 := by
   refine taylorCoeff_eq_of_hasSum (f := fun w ↦ f w * g w)
     (a := fun m ↦ ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m,
       taylorCoeff f ij.1 * taylorCoeff g ij.2) (fun z hz ↦ ?_) n
-  have hsf := summable_norm_of_hasSum (fun w hw ↦ hasSum_taylorCoeff hf hw) hz
-  have hsg := summable_norm_of_hasSum (fun w hw ↦ hasSum_taylorCoeff hg hw) hz
+  have hsf := (hasSum_taylorCoeff hf hz).summable.norm
+  have hsg := (hasSum_taylorCoeff hg hz).summable.norm
   have hterm : ∀ m : ℕ, ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m,
       taylorCoeff f ij.1 * z ^ ij.1 * (taylorCoeff g ij.2 * z ^ ij.2) =
       (∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m,
@@ -132,22 +129,25 @@ theorem forall_taylorCoeff_eq_zero_iff (hf : DifferentiableOn ℂ f (ball 0 1)) 
     refine taylorCoeff_eq_of_hasSum (a := fun _ ↦ 0) (fun z hz ↦ ?_) n
     simp [h hz, hasSum_zero]
 
+/-- `α (α + 1) ⋯ (α + n - 1) = c_α(n) n!`. -/
+private theorem prod_range_add_eq (α : ℝ) (n : ℕ) :
+    ∏ j ∈ Finset.range n, (α + j) = binomCoeff α n * n.factorial := by
+  have h1 : binomCoeff α n = Ring.multichoose α n := by
+    rw [binomCoeff, Ring.multichoose_eq, add_comm (n : ℝ)]
+  rw [h1, mul_comm, ← nsmul_eq_mul, Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
+    ← Polynomial.ascPochhammer_smeval_cast ℝ, ← Polynomial.eval_eq_smeval]
+  clear h1
+  induction n with
+  | zero => simp
+  | succ m ih => rw [ascPochhammer_succ_eval, ← ih, Finset.prod_range_succ]
+
 /-- `c_α(n) = ∏_{j < n} (α + j) / (j + 1)`. -/
 theorem binomCoeff_eq_prod (α : ℝ) (n : ℕ) :
     binomCoeff α n = ∏ j ∈ Finset.range n, (α + j) / (j + 1) := by
-  have h : (n.factorial : ℝ) * binomCoeff α n = ∏ j ∈ Finset.range n, (α + j) := by
-    have h1 : binomCoeff α n = Ring.multichoose α n := by
-      rw [binomCoeff, Ring.multichoose_eq, add_comm (n : ℝ)]
-    rw [h1, ← nsmul_eq_mul, Ring.factorial_nsmul_multichoose_eq_ascPochhammer,
-      ← Polynomial.ascPochhammer_smeval_cast ℝ, ← Polynomial.eval_eq_smeval]
-    clear h1
-    induction n with
-    | zero => simp
-    | succ m ih => rw [ascPochhammer_succ_eval, ih, Finset.prod_range_succ]
   have hfac : ∏ j ∈ Finset.range n, ((j : ℝ) + 1) = n.factorial := by
     exact_mod_cast Finset.prod_range_add_one_eq_factorial n
-  rw [Finset.prod_div_distrib, hfac, ← h,
-    mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
+  rw [Finset.prod_div_distrib, hfac, prod_range_add_eq,
+    mul_div_cancel_right₀ _ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
 
 /-- `c_α(0) = 1`. -/
 @[simp] theorem binomCoeff_zero (α : ℝ) : binomCoeff α 0 = 1 := by
@@ -200,9 +200,8 @@ theorem hasSum_binomCoeff (α : ℝ) {z : ℂ} (hz : ‖z‖ < 1) :
 
 /-- The convolution formula (9) for two factors. -/
 theorem binomCoeff_add (α β : ℝ) (n : ℕ) :
-    binomCoeff
-      (α + β) n = ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, binomCoeff α ij.1 * binomCoeff β
-        ij.2 := by
+    binomCoeff (α + β) n = ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n,
+      binomCoeff α ij.1 * binomCoeff β ij.2 := by
   have hF : ∀ γ : ℝ, ∀ z ∈ ball (0 : ℂ) 1,
       HasSum (fun n ↦ (binomCoeff γ n : ℂ) * z ^ n) (1 / (1 - z) ^ (γ : ℂ)) :=
     fun γ z hz ↦ hasSum_binomCoeff γ (mem_ball_zero_iff.1 hz)
@@ -260,14 +259,10 @@ theorem binomCoeff_add_index_le (hβ : 1 ≤ β) (m n : ℕ) :
   rw [div_le_div_iff₀ (by positivity) (by positivity), Nat.cast_add]
   nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) m) (sub_nonneg.2 hβ)]
 
-/-- `c_α(n)` is comparable to `(n + 1)^{α - 1}`. -/
-theorem exists_binomCoeff_bounds (hα : 0 < α) :
-    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ n : ℕ, c * ((n : ℝ) + 1) ^ (α - 1) ≤ binomCoeff α n ∧
-      binomCoeff α n ≤ C * ((n : ℝ) + 1) ^ (α - 1) := by
-  set r : ℕ → ℝ := fun n ↦ binomCoeff α n / ((n : ℝ) + 1) ^ (α - 1) with hr
-  have hrpos : ∀ n, 0 < r n := fun n ↦
-    div_pos (binomCoeff_pos hα n) (Real.rpow_pos_of_pos (by positivity) _)
-  have hΓ : Real.Gamma α ≠ 0 := (Real.Gamma_pos_of_pos hα).ne'
+/-- `c_α(n) / (n + 1)^{α - 1}` tends to `1 / Γ(α)`. -/
+private theorem tendsto_binomCoeff_div_rpow (hα : 0 < α) :
+    Tendsto (fun n : ℕ ↦ binomCoeff α n / ((n : ℝ) + 1) ^ (α - 1)) atTop
+      (𝓝 (Real.Gamma α)⁻¹) := by
   have h1 : Tendsto (fun n : ℕ ↦ (n : ℝ) / (n + 1)) atTop (𝓝 1) :=
     tendsto_natCast_div_add_atTop 1
   have h2 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1) / (n + α)) atTop (𝓝 1) := by
@@ -276,36 +271,39 @@ theorem exists_binomCoeff_bounds (hα : 0 < α) :
         (tendsto_atTop_add_const_right _ α tendsto_natCast_atTop_atTop))
     rw [add_zero] at this
     exact this.congr fun n ↦ (add_div _ _ _).symm
-  have hlim : Tendsto r atTop (𝓝 (Real.Gamma α)⁻¹) := by
-    have := ((h1.rpow_const (p := α) (Or.inl one_ne_zero)).mul h2).mul
-      ((Real.GammaSeq_tendsto_Gamma α).inv₀ hΓ)
-    rw [Real.one_rpow, one_mul, one_mul] at this
-    refine this.congr' ?_
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
-    have hprod : ∏ j ∈ Finset.range (n + 1), (α + j) =
-        binomCoeff α n * n.factorial * (α + n) := by
-      have hfac : ∏ j ∈ Finset.range n, ((j : ℝ) + 1) = n.factorial := by
-        exact_mod_cast Finset.prod_range_add_one_eq_factorial n
-      rw [Finset.prod_range_succ, binomCoeff_eq_prod, Finset.prod_div_distrib, hfac,
-        div_mul_cancel₀ _ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
-    have hc := (binomCoeff_pos hα n).ne'
-    have hf : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
-    have hn1 : (0 : ℝ) < n + 1 := by positivity
-    have hnα : (n : ℝ) + α ≠ 0 := by positivity
-    have hA := (Real.rpow_pos_of_pos hn0 α).ne'
-    have hB := (Real.rpow_pos_of_pos hn1 α).ne'
-    simp only [hr, Real.GammaSeq, hprod, Real.div_rpow hn0.le hn1.le, Real.rpow_sub_one hn1.ne']
-    field_simp
-    ring
+  have := ((h1.rpow_const (p := α) (Or.inl one_ne_zero)).mul h2).mul
+    ((Real.GammaSeq_tendsto_Gamma α).inv₀ (Real.Gamma_pos_of_pos hα).ne')
+  rw [Real.one_rpow, one_mul, one_mul] at this
+  refine this.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hprod : ∏ j ∈ Finset.range (n + 1), (α + j) = binomCoeff α n * n.factorial * (α + n) := by
+    rw [Finset.prod_range_succ, prod_range_add_eq]
+  have hc := (binomCoeff_pos hα n).ne'
+  have hf : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  have hn1 : (0 : ℝ) < n + 1 := by positivity
+  have hnα : (n : ℝ) + α ≠ 0 := by positivity
+  have hA := (Real.rpow_pos_of_pos hn0 α).ne'
+  have hB := (Real.rpow_pos_of_pos hn1 α).ne'
+  simp only [Real.GammaSeq, hprod, Real.div_rpow hn0.le hn1.le, Real.rpow_sub_one hn1.ne']
+  field_simp
+  ring
+
+/-- `c_α(n)` is comparable to `(n + 1)^{α - 1}`. -/
+theorem exists_binomCoeff_bounds (hα : 0 < α) :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ n : ℕ, c * ((n : ℝ) + 1) ^ (α - 1) ≤ binomCoeff α n ∧
+      binomCoeff α n ≤ C * ((n : ℝ) + 1) ^ (α - 1) := by
+  have hpow : ∀ n : ℕ, 0 < ((n : ℝ) + 1) ^ (α - 1) := fun n ↦
+    Real.rpow_pos_of_pos (by positivity) _
+  have hrpos := fun n ↦ div_pos (binomCoeff_pos hα n) (hpow n)
+  have hlim := tendsto_binomCoeff_div_rpow hα
   obtain ⟨C, hC⟩ := hlim.bddAbove_range
-  obtain ⟨D, hD⟩ := (hlim.inv₀ (inv_ne_zero hΓ)).bddAbove_range
+  obtain ⟨D, hD⟩ := (hlim.inv₀ (inv_ne_zero (Real.Gamma_pos_of_pos hα).ne')).bddAbove_range
   have hC0 : 0 < C := (hrpos 0).trans_le (hC (mem_range_self 0))
   have hD0 : 0 < D := (inv_pos.2 (hrpos 0)).trans_le (hD (mem_range_self 0))
-  refine ⟨D⁻¹, C, inv_pos.2 hD0, hC0, fun n ↦ ?_⟩
-  have hpow : 0 < ((n : ℝ) + 1) ^ (α - 1) := Real.rpow_pos_of_pos (by positivity) _
-  exact ⟨(le_div_iff₀ hpow).1 (inv_le_of_inv_le₀ (hrpos n) (hD (mem_range_self n))),
-    (div_le_iff₀ hpow).1 (hC (mem_range_self n))⟩
+  exact ⟨D⁻¹, C, inv_pos.2 hD0, hC0, fun n ↦
+    ⟨(le_div_iff₀ (hpow n)).1 (inv_le_of_inv_le₀ (hrpos n) (hD (mem_range_self n))),
+      (div_le_iff₀ (hpow n)).1 (hC (mem_range_self n))⟩⟩
 
 /-- `1 / c_α(n) = (α - 1) ∫₀¹ s^n (1 - s)^{α - 2} ds` for `α > 1`. -/
 theorem inv_binomCoeff_eq_integral (hα : 1 < α) (n : ℕ) :
@@ -329,15 +327,14 @@ theorem inv_binomCoeff_eq_integral (hα : 1 < α) (n : ℕ) :
       n.factorial / ∏ j ∈ Finset.range (n + 1), (α - 1 + j) := by
     exact_mod_cast h
   have hprod : ∏ j ∈ Finset.range (n + 1), (α - 1 + j) =
-      (α - 1) * ∏ j ∈ Finset.range n, (α + j) := by
-    rw [Finset.prod_range_succ', Nat.cast_zero, add_zero, mul_comm]
+      (α - 1) * (binomCoeff α n * n.factorial) := by
+    rw [← prod_range_add_eq, Finset.prod_range_succ', Nat.cast_zero, add_zero, mul_comm]
     refine congrArg _ (Finset.prod_congr rfl fun j _ ↦ ?_)
     push_cast
     ring
-  have hfac : ∏ j ∈ Finset.range n, ((j : ℝ) + 1) = n.factorial := by
-    exact_mod_cast Finset.prod_range_add_one_eq_factorial n
   have hα1 : α - 1 ≠ 0 := (sub_pos.2 hα).ne'
-  rw [h', hprod, binomCoeff_eq_prod, Finset.prod_div_distrib, hfac, inv_div]
+  have hn : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.2 n.factorial_ne_zero
+  rw [h', hprod]
   field_simp
 
 /-- The sum over the antidiagonals of a product of two series. -/
@@ -351,5 +348,10 @@ theorem tsum_sum_antidiagonal_mul (u v : ℕ → ℝ≥0∞) :
   refine tsum_congr fun n ↦ ?_
   exact (Finset.tsum_subtype (Finset.HasAntidiagonal.antidiagonal n)
     fun ij : ℕ × ℕ ↦ u ij.1 * v ij.2).symm
+
+/-- The square of the left-hand side of (3). -/
+theorem coeffNorm_rpow_two (α : ℝ) (f : ℂ → ℂ) :
+    coeffNorm α f ^ (2 : ℝ) = ∑' n, ENNReal.ofReal (‖taylorCoeff f n‖ ^ 2 / binomCoeff α n) := by
+  rw [coeffNorm, one_div, ENNReal.rpow_inv_rpow two_ne_zero]
 
 end ContractiveHardy

@@ -34,8 +34,7 @@ namespace ContractiveHardy
 variable {f g : ℂ → ℂ}
 
 /-- **Removing the zeros on a smaller disc**: the dilation `f(ρ ·)` is a finite Blaschke product
-times
-a function `g` without zeros in the closed disc. -/
+times a function `g` without zeros in the closed disc. -/
 theorem exists_zeroFree_majorant (hf : DifferentiableOn ℂ f (ball 0 1)) {ρ : ℝ}
     (hρ : ρ ∈ Ioo (0 : ℝ) 1) (h0 : ∀ z ∈ sphere (0 : ℂ) ρ, f z ≠ 0) :
     ∃ g : ℂ → ℂ, AnalyticOnNhd ℂ g (closedBall 0 1) ∧ (∀ z ∈ closedBall (0 : ℂ) 1, g z ≠ 0) ∧
@@ -65,56 +64,24 @@ theorem exists_zeroFree_majorant (hf : DifferentiableOn ℂ f (ball 0 1)) {ρ : 
 /-- The zeros of a function analytic in the disc that does not vanish identically are countable. -/
 private lemma countable_zeros (hf : DifferentiableOn ℂ f (ball 0 1))
     (hf0 : ¬ EqOn f 0 (ball 0 1)) : {z ∈ ball (0 : ℂ) 1 | f z = 0}.Countable := by
-  have hfin : ∀ n : ℕ, ({z | f z = 0} ∩ closedBall (0 : ℂ) (1 - 1 / ((n : ℝ) + 2))).Finite := by
-    intro n
-    have hsub : closedBall (0 : ℂ) (1 - 1 / ((n : ℝ) + 2)) ⊆ ball 0 1 := by
-      refine closedBall_subset_ball (sub_lt_self 1 ?_)
-      positivity
-    by_contra hinf
-    obtain ⟨x, hx, hacc⟩ := Set.Infinite.exists_accPt_of_subset_isCompact hinf
-      (isCompact_closedBall _ _) inter_subset_right
-    refine hf0 ((hf.analyticOnNhd isOpen_ball).eqOn_zero_of_preconnected_of_frequently_eq_zero
-      (convex_ball 0 1).isPreconnected (hsub hx) ?_)
-    rw [accPt_iff_frequently_nhdsNE] at hacc
-    exact hacc.mono fun z hz ↦ hz.1
-  refine (countable_iUnion fun n ↦ (hfin n).countable).mono fun z hz ↦ ?_
-  have hz1 : ‖z‖ < 1 := by simpa using hz.1
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hz1)
-  refine mem_iUnion.2 ⟨n, hz.2, mem_closedBall_zero_iff.2 ?_⟩
-  have h : 1 / ((n : ℝ) + 2) ≤ 1 / (n + 1) :=
-    one_div_le_one_div_of_le (by positivity) (by linarith)
-  linarith
+  refine (HereditarilyLindelofSpace.isLindelof _).countable_of_isDiscrete
+    (isDiscrete_iff_nhdsNE.2 fun x hx ↦ ?_)
+  by_contra h
+  refine hf0 ((hf.analyticOnNhd isOpen_ball).eqOn_zero_of_preconnected_of_frequently_eq_zero
+    (convex_ball 0 1).isPreconnected hx.1 ?_)
+  exact (accPt_iff_frequently_nhdsNE.1 ⟨h⟩).mono fun z hz ↦ hz.2
 
 /-- There are radii tending to `1` such that `f` has no zeros on the circles of these radii. -/
 theorem exists_seq_radius (hf : DifferentiableOn ℂ f (ball 0 1)) (hf0 : ¬ EqOn f 0 (ball 0 1)) :
     ∃ ρ : ℕ → ℝ, (∀ n, ρ n ∈ Ioo (0 : ℝ) 1) ∧ Tendsto ρ atTop (𝓝 1) ∧
       ∀ n, ∀ z ∈ sphere (0 : ℂ) (ρ n), f z ≠ 0 := by
   have hc : (norm '' {z ∈ ball (0 : ℂ) 1 | f z = 0}).Countable := (countable_zeros hf hf0).image _
-  have h : ∀ n : ℕ, ∃ r ∈ (norm '' {z ∈ ball (0 : ℂ) 1 | f z = 0})ᶜ,
-      r ∈ Ioo (1 - 1 / ((n : ℝ) + 2)) 1 := fun n ↦ by
-    have h1 : 1 - 1 / ((n : ℝ) + 2) < 1 := by
-      refine sub_lt_self 1 ?_
-      positivity
-    obtain ⟨r, hr, hr'⟩ := (hc.dense_compl ℝ).exists_between h1
-    exact ⟨r, hr, hr'⟩
-  choose ρ hρ hI using h
-  have h0 : ∀ n, ρ n ∈ Ioo (0 : ℝ) 1 := fun n ↦ by
-    have h1 : 1 / ((n : ℝ) + 2) < 1 := by
-      rw [div_lt_one (by positivity)]
-      linarith [n.cast_nonneg (α := ℝ)]
-    exact ⟨by linarith [(hI n).1], (hI n).2⟩
-  refine ⟨ρ, h0, ?_, fun n z hz hfz ↦ ?_⟩
-  · have h1 : Tendsto (fun n : ℕ ↦ 1 - 1 / ((n : ℝ) + 2)) atTop (𝓝 1) := by
-      have h := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp (tendsto_add_atTop_nat 1)
-      have h' := h.const_sub 1
-      rw [sub_zero] at h'
-      refine h'.congr fun n ↦ ?_
-      simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
-      ring
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le h1 tendsto_const_nhds
-      (fun n ↦ (hI n).1.le) fun n ↦ (hI n).2.le
-  · have hz' : ‖z‖ = ρ n := mem_sphere_zero_iff_norm.1 hz
-    exact hρ n ⟨z, ⟨mem_ball_zero_iff.2 (hz' ▸ (h0 n).2), hfz⟩, hz'⟩
+  obtain ⟨u, -, hu, hu1⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
+  choose ρ hρ hI using fun n ↦ (hc.dense_compl ℝ).exists_between (hu n).2
+  refine ⟨ρ, fun n ↦ ⟨(hu n).1.trans (hI n).1, (hI n).2⟩, tendsto_of_tendsto_of_tendsto_of_le_of_le
+    hu1 tendsto_const_nhds (fun n ↦ (hI n).1.le) fun n ↦ (hI n).2.le, fun n z hz hfz ↦ ?_⟩
+  have hz' : ‖z‖ = ρ n := mem_sphere_zero_iff_norm.1 hz
+  exact hρ n ⟨z, ⟨mem_ball_zero_iff.2 (hz' ▸ (hI n).2), hfz⟩, hz'⟩
 
 /-- Real powers of a function without zeros in a disc. -/
 private lemma exists_norm_eq_rpow_ball {R : ℝ} (hR : 0 < R)
@@ -152,16 +119,8 @@ theorem exists_norm_eq_rpow_closedBall (hg : AnalyticOnNhd ℂ g (closedBall 0 1
 theorem exists_norm_eq_rpow (hg : DifferentiableOn ℂ g (ball 0 1))
     (h0 : ∀ z ∈ ball (0 : ℂ) 1, g z ≠ 0) (s : ℝ) :
     ∃ G : ℂ → ℂ, DifferentiableOn ℂ G (ball 0 1) ∧
-      ∀ z ∈ ball (0 : ℂ) 1, G z ≠ 0 ∧ ‖G z‖ = ‖g z‖ ^ s := by
-  exact exists_norm_eq_rpow_ball one_pos hg h0 s
-
-/-- `M_q(h)^q = ∫ |h|^q` on the circle. -/
-private lemma eLpNorm_rpow_eq_lintegral {q : ℝ} (hq : 0 < q) {h : UnitAddCircle → ℂ}
-    (hh : Continuous h) :
-    eLpNorm h (ENNReal.ofReal q) haarAddCircle ^ q = ∫⁻ t, ‖h t‖ₑ ^ q ∂haarAddCircle := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top
-    hh.aestronglyMeasurable, ENNReal.toReal_ofReal hq.le, ← ENNReal.rpow_mul,
-    one_div_mul_cancel hq.ne', ENNReal.rpow_one]
+      ∀ z ∈ ball (0 : ℂ) 1, G z ≠ 0 ∧ ‖G z‖ = ‖g z‖ ^ s :=
+  exists_norm_eq_rpow_ball one_pos hg h0 s
 
 /-- The data of the factorization on the disc of radius `ρ < 1`. -/
 private lemma exists_factor_radius {p : ℝ} (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 1))
@@ -175,13 +134,9 @@ private lemma exists_factor_radius {p : ℝ} (hp : 0 < p) (hf : DifferentiableOn
   obtain ⟨G, hG, hGg⟩ := exists_norm_eq_rpow_closedBall hg hg0 (p / 2)
   have hgd : DifferentiableOn ℂ g (ball 0 1) :=
     hg.differentiableOn.mono ball_subset_closedBall
-  have hfρ : DifferentiableOn ℂ (fun z ↦ f (ρ * z)) (ball 0 1) := by
-    refine hf.comp (differentiableOn_id.const_mul _) fun z hz ↦ ?_
-    rw [mem_ball_zero_iff] at hz ⊢
-    rw [norm_mul, Complex.norm_of_nonneg hρ.1.le]
-    exact (mul_le_of_le_one_right hρ.1.le hz.le).trans_lt hρ.2
   refine ⟨fun z ↦ f (ρ * z) / g z, g, G,
-    hfρ.div hgd fun z hz ↦ hg0 z (ball_subset_closedBall hz), hgd,
+    (differentiableOn_dilate hf (Ioo_subset_Icc_self hρ)).div hgd fun z hz ↦
+      hg0 z (ball_subset_closedBall hz), hgd,
     hG.differentiableOn.mono ball_subset_closedBall, fun z hz ↦ ?_, ?_⟩
   · have hz' := ball_subset_closedBall hz
     refine ⟨(div_mul_cancel₀ _ (hg0 z hz')).symm, ?_, hg0 z hz', ?_, (hGg z hz').2⟩
@@ -190,18 +145,13 @@ private lemma exists_factor_radius {p : ℝ} (hp : 0 < p) (hf : DifferentiableOn
     · rw [(hGg z hz').2, ← Real.rpow_mul (norm_nonneg _),
         show p / 2 * (2 / p) = 1 by field_simp, Real.rpow_one]
   have hmem : ∀ t : UnitAddCircle, (toCircle t : ℂ) ∈ sphere (0 : ℂ) 1 := fun t ↦ by simp
-  have hcG : Continuous fun t : UnitAddCircle ↦ G (toCircle t) :=
-    hG.continuousOn.comp_continuous (continuous_subtypeVal.comp continuous_toCircle)
-      fun t ↦ sphere_subset_closedBall (hmem t)
-  have hcf : Continuous fun t : UnitAddCircle ↦ f (ρ * toCircle t) :=
-    hf.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtypeVal.comp continuous_toCircle)) fun t ↦ by
-        simpa [abs_of_pos hρ.1] using hρ.2
   have h2 : ENNReal.ofReal 2 = 2 := ENNReal.ofReal_ofNat 2
   have hint : eLpNorm (fun t : UnitAddCircle ↦ G (toCircle t)) 2 haarAddCircle ^ (2 : ℝ) =
       eLpNorm (fun t : UnitAddCircle ↦ f (ρ * toCircle t)) (ENNReal.ofReal p) haarAddCircle
         ^ p := by
-    rw [← h2, eLpNorm_rpow_eq_lintegral two_pos hcG, eLpNorm_rpow_eq_lintegral hp hcf]
+    rw [← h2, eLpNorm_ofReal_rpow_eq_lintegral
+      (continuous_comp_toCircle hG.continuousOn).aestronglyMeasurable two_pos,
+      eLpNorm_circle_rpow_eq_lintegral hf.continuousOn (Ioo_subset_Ico_self hρ) hp]
     refine lintegral_congr fun t ↦ ?_
     have ht := sphere_subset_closedBall (hmem t)
     rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two,
@@ -209,8 +159,7 @@ private lemma exists_factor_radius {p : ℝ} (hp : 0 < p) (hf : DifferentiableOn
       ← Real.rpow_mul (norm_nonneg _), div_mul_cancel₀ p two_ne_zero]
   rw [hardyNorm_eq_eLpNorm_of_analyticOnNhd hG two_ne_zero, hint]
   gcongr
-  exact le_iSup₂ (f := fun r (_ : r ∈ Ioo (0 : ℝ) 1) ↦
-    eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t)) (ENNReal.ofReal p) haarAddCircle) ρ hρ
+  exact eLpNorm_circle_le_hardyNorm _ f hρ
 
 /-- A family of functions with `‖G‖₂² ≤ N` is uniformly bounded on the compact sets of the disc. -/
 private lemma exists_bound_of_hardyNorm_le {G : ℕ → ℂ → ℂ} {N : ℝ≥0∞} (hN : N ≠ ∞)
@@ -239,18 +188,13 @@ private lemma hardyNorm_two_le_of_tendsto {G : ℕ → ℂ → ℂ} {H : ℂ →
     (hlim : ∀ z ∈ ball (0 : ℂ) 1, Tendsto (fun n ↦ G n z) atTop (𝓝 (H z)))
     (hC : ∀ n, hardyNorm 2 (G n) ≤ C) : hardyNorm 2 H ≤ C := by
   refine iSup₂_le fun r hr ↦ ?_
-  have hmem : ∀ t : UnitAddCircle, (r : ℂ) * toCircle t ∈ ball (0 : ℂ) 1 := fun t ↦ by
-    simpa [abs_of_pos hr.1] using hr.2
-  have hc : ∀ F : ℂ → ℂ, DifferentiableOn ℂ F (ball 0 1) →
-      AEStronglyMeasurable (fun t : UnitAddCircle ↦ F (r * toCircle t)) haarAddCircle :=
-    fun F hF ↦ (hF.continuousOn.comp_continuous
-      (continuous_const.mul (continuous_subtypeVal.comp continuous_toCircle))
-      hmem).aestronglyMeasurable
-  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (f := fun n (t : UnitAddCircle) ↦ G n (r * toCircle t))
-    (fun n ↦ hc _ (hG n)) _ (hc H hH) (ae_of_all _ fun t ↦ hlim _ (hmem t))).trans ?_
-  exact liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
-    (le_iSup₂ (f := fun s (_ : s ∈ Ioo (0 : ℝ) 1) ↦
-      eLpNorm (fun t : UnitAddCircle ↦ G n (s * toCircle t)) 2 haarAddCircle) r hr).trans (hC n))
+  have hr' := Ioo_subset_Ico_self hr
+  exact (Lp.eLpNorm_lim_le_liminf_eLpNorm
+    (fun n ↦ (continuous_comp_mul_toCircle (hG n).continuousOn hr').aestronglyMeasurable) _
+    (continuous_comp_mul_toCircle hH.continuousOn hr').aestronglyMeasurable
+    (ae_of_all _ fun t ↦ hlim _ (mul_toCircle_mem_ball hr' t))).trans
+    (liminf_le_of_frequently_le' (Frequently.of_forall fun n ↦
+      (eLpNorm_circle_le_hardyNorm 2 (G n) hr).trans (hC n)))
 
 /-- Montel's theorem for the three factors. -/
 private lemma exists_subseq_tendsto {B g G : ℕ → ℂ → ℂ} {p : ℝ} (hp : 0 < p) {N : ℝ≥0∞}
@@ -274,6 +218,12 @@ private lemma exists_subseq_tendsto {B g G : ℕ → ℂ → ℂ} {p : ℝ} (hp 
   obtain ⟨φ, H, hφ, hH, hlim⟩ :=
     TauCeti.montel isOpen_ball (fun n ↦ (hB n).prodMk ((hg n).prodMk (hG n))) hbd
   exact ⟨φ, hφ, H, hH, hlim⟩
+
+/-- A relation `|u| = |v|^s` passes to the limit. -/
+private lemma norm_eq_rpow_of_tendsto {u v : ℕ → ℂ} {a b : ℂ} {s : ℝ} (hs : 0 ≤ s)
+    (hu : Tendsto u atTop (𝓝 a)) (hv : Tendsto v atTop (𝓝 b)) (h : ∀ k, ‖u k‖ = ‖v k‖ ^ s) :
+    ‖a‖ = ‖b‖ ^ s :=
+  tendsto_nhds_unique hu.norm ((hv.norm.rpow_const (Or.inr hs)).congr fun k ↦ (h k).symm)
 
 /-- **Factorization of F. Riesz**: `|f| = |B| |G|^{2/p}` with `|B| ≤ 1` and `G ∈ H²` without zeros,
 `‖G‖₂² ≤ ‖f‖_p^p`. -/
@@ -318,26 +268,20 @@ theorem exists_riesz_factorization {p : ℝ} (hp : 0 < p) (hf : MemHardy (ENNRea
       (Frequently.of_forall fun k z hz ↦ (hfac (φ k) z hz).2.2.1)).resolve_right fun h ↦ hf0 ?_
     intro z hz
     rw [hfBg z hz, h z hz, mul_zero, Pi.zero_apply]
-  have hpow : ∀ z ∈ ball (0 : ℂ) 1, ‖(H z).2.1‖ = ‖(H z).2.2‖ ^ (2 / p) ∧
-      ‖(H z).2.2‖ = ‖(H z).2.1‖ ^ (p / 2) := fun z hz ↦ by
-    constructor
-    · refine tendsto_nhds_unique (hgl z hz).norm (((hGl z hz).norm.rpow_const
-        (Or.inr (div_nonneg zero_le_two hp.le))).congr fun k ↦ ?_)
-      exact (hfac (φ k) z hz).2.2.2.1.symm
-    · refine tendsto_nhds_unique (hGl z hz).norm (((hgl z hz).norm.rpow_const
-        (Or.inr (div_nonneg hp.le zero_le_two))).congr fun k ↦ ?_)
-      exact (hfac (φ k) z hz).2.2.2.2.symm
   have hnorm : hardyNorm 2 (fun z ↦ (H z).2.2) ^ (2 : ℝ) ≤
       hardyNorm (ENNReal.ofReal p) f ^ p := by
     refine (ENNReal.le_rpow_inv_iff two_pos).1
       (hardyNorm_two_le_of_tendsto (fun k ↦ hG (φ k)) hGd hGl fun k ↦ ?_)
     exact (ENNReal.le_rpow_inv_iff two_pos).2 (hGN (φ k))
   refine ⟨fun z ↦ (H z).1, fun z ↦ (H z).2.2, hBd, fun z hz ↦ ?_, ⟨hGd, ?_⟩, fun z hz ↦ ?_,
-    ⟨fun z ↦ (H z).2.1, hgd, hfBg, fun z hz ↦ (hpow z hz).1⟩, hnorm⟩
+    ⟨fun z ↦ (H z).2.1, hgd, hfBg, fun z hz ↦
+      norm_eq_rpow_of_tendsto (div_nonneg zero_le_two hp.le) (hgl z hz) (hGl z hz)
+        fun k ↦ (hfac (φ k) z hz).2.2.2.1⟩, hnorm⟩
   · exact le_of_tendsto' (hBl z hz).norm fun k ↦ (hfac (φ k) z hz).2.1
   · exact (ENNReal.rpow_lt_top_iff_of_pos two_pos).1 (hnorm.trans_lt hN.lt_top)
   · have h : 0 < ‖(H z).2.2‖ := by
-      rw [(hpow z hz).2]
+      rw [norm_eq_rpow_of_tendsto (div_nonneg hp.le zero_le_two) (hGl z hz) (hgl z hz)
+        fun k ↦ (hfac (φ k) z hz).2.2.2.2]
       exact Real.rpow_pos_of_pos (norm_pos_iff.2 (hgne z hz)) _
     exact norm_pos_iff.1 h
 

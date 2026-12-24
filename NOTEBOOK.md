@@ -43,3 +43,7 @@ These theorems are not formalized here, with one exception: the inequality (19) 
 * In Lemma 4 the change of measure is replaced by the weight `(1-|z|²)^{1/2}` in the operator.
 * `P : L^∞ → H⁴`, quoted in the paper, is proved with the original argument of Marzo and Seip.
 * The Riesz projection is treated on the circles of radius `ρ < 1`, without boundary values.
+* "By the Cauchy–Schwarz inequality `|f(z)|²(1-|z|²) < 1`" if `f` is not a kernel (p. 7): proved by moving `z` to `0` with a Möbius map; equality in `|g(0)| ≤ ‖g‖₂` forces `g` to be constant.
+* Lemma 7: the Cauchy–Schwarz inequality is applied to one factor at a time, by induction on `k`, with the weights of the paper.
+* Fatou's theorem on radial limits, the maximal theorem, and the theorems of M. Riesz and Kolmogorov, quoted in the paper, are proved (M. Riesz's theorem comes from the library AnalysisToolkit).
+* The hypothesis "outer" in the computations with `U_f` (pp. 6–7) is replaced by "without zeros", and it is dropped where no powers of `f` are taken. In Question 1 it is kept.

@@ -21,8 +21,9 @@ inequality (19) between the geometric mean of `|P f|` and the norm of `f` in `L�
 
 ## Implementation notes
 
-* For `v ≥ 0` the function `P v` has positive real part, so in the proof of (20) it is not necessary
-  to subtract `v̂(0) / 2`.
+* The proof of (20) is adapted from `ReverseCarleson/Model/Kolmogorov.lean` of the project MR3240999
+  (https://github.com/joaquimortega/MR3240999). For `v ≥ 0` the function `P v` has positive real
+  part, so it is not necessary to subtract `v̂(0) / 2`.
 * (19) is proved for every `f ∈ L¹(𝕋)` with `P f ∈ H¹`; in the paper it is part of Conjecture 4.
   The outer function of the proof is `exp (2 P u - ∫ u)` with `u = log |P f|`.
 * In (21) the paper prints `q → 0⁻`; it is `q → 0⁺`.

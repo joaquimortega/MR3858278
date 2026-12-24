@@ -46,8 +46,8 @@ theorem taylorCoeff_mul (hf : DifferentiableOn ℂ f (ball 0 1)) (hg : Different
   sorry
 
 /-- The coefficients of a dilation. -/
-theorem taylorCoeff_dilate (hf : DifferentiableOn ℂ f (ball 0 1)) {ρ : ℝ} (hρ : ρ ∈ Ioc (0 : ℝ) 1)
-    (n : ℕ) : taylorCoeff (fun z ↦ f (ρ * z)) n = ρ ^ n * taylorCoeff f n := by
+theorem taylorCoeff_dilate (f : ℂ → ℂ) (ρ : ℝ) (n : ℕ) :
+    taylorCoeff (fun z ↦ f (ρ * z)) n = ρ ^ n * taylorCoeff f n := by
   sorry
 
 /-- All the coefficients vanish only for the zero function. -/

@@ -52,4 +52,11 @@ theorem rieszContractive_iff_conj [r.HolderConjugate r'] [q.HolderConjugate q'] 
     RieszContractive r q ↔ RieszContractive q' r' := by
   sorry
 
+/-- **The theorem of M. Riesz**: `P` is bounded from `L^q(𝕋)` to `H^q`, `1 < q < ∞`. -/
+theorem exists_hardyNorm_rieszProj_le_mul {q : ℝ} (hq : 1 < q) : ∃ C : ℝ≥0,
+    ∀ g : UnitAddCircle → ℂ, MemLp g (ENNReal.ofReal q) haarAddCircle →
+      hardyNorm (ENNReal.ofReal q) (rieszProj g) ≤ C * eLpNorm g
+        (ENNReal.ofReal q) haarAddCircle := by
+  sorry
+
 end ContractiveHardy

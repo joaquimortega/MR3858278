@@ -25,11 +25,24 @@ theorem isProbabilityMeasure_bergmanMeasure (hα : 1 < α) :
     IsProbabilityMeasure (bergmanMeasure α) := by
   sorry
 
+/-- Analytic functions in the disc are measurable for the measures of the Bergman spaces. -/
+theorem aestronglyMeasurable_bergmanMeasure (α : ℝ) (hf : DifferentiableOn ℂ f (ball 0 1)) :
+    AEStronglyMeasurable f (bergmanMeasure α) := by
+  sorry
+
 /-- The norm (4), as it is written in the paper. -/
-theorem bergmanNorm_eq_lintegral (hα : 1 < α) (hp : 0 < p) (f : ℂ → ℂ) :
+theorem bergmanNorm_eq_lintegral (hα : 1 < α) (hp : 0 < p)
+    (hf : AEStronglyMeasurable f (bergmanMeasure α)) :
     bergmanNorm (ENNReal.ofReal p) α f =
       (∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (‖f z‖ ^ p * ((α - 1) * (1 - ‖z‖ ^ 2) ^ α))
         ∂mobiusMeasure) ^ (1 / p) := by
+  sorry
+
+/-- The Möbius invariant measure in polar coordinates. -/
+theorem lintegral_mobiusMeasure_eq {F : ℂ → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ z, F z ∂mobiusMeasure =
+      ∫⁻ r in Ioo (0 : ℝ) 1, ENNReal.ofReal (2 * r / (1 - r ^ 2) ^ 2) *
+        ∫⁻ t : UnitAddCircle, F (r * toCircle t) ∂haarAddCircle := by
   sorry
 
 /-- The Bergman norm in polar coordinates. -/

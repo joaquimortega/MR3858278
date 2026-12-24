@@ -51,6 +51,12 @@ theorem hardyNorm_eq_eLpNorm {R : ℝ} (hR : 1 < R) (hf : DifferentiableOn ℂ f
     hardyNorm p f = eLpNorm (fun t : UnitAddCircle ↦ f (toCircle t)) p haarAddCircle := by
   sorry
 
+/-- The same for a function analytic in a neighbourhood of the closed disc. -/
+theorem hardyNorm_eq_eLpNorm_of_analyticOnNhd (hf : AnalyticOnNhd ℂ f (closedBall 0 1))
+    (hp : p ≠ 0) :
+    hardyNorm p f = eLpNorm (fun t : UnitAddCircle ↦ f (toCircle t)) p haarAddCircle := by
+  sorry
+
 /-- The Hardy norm of a dilation. -/
 theorem hardyNorm_dilate (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p ≠ 0) {ρ : ℝ}
     (hρ : ρ ∈ Ioo (0 : ℝ) 1) : hardyNorm p (fun z ↦ f (ρ * z)) =
@@ -58,7 +64,7 @@ theorem hardyNorm_dilate (hf : DifferentiableOn ℂ f (ball 0 1)) (hp : p ≠ 0)
   sorry
 
 /-- The Hardy norms increase with the exponent. -/
-theorem hardyNorm_mono_exponent {q : ℝ≥0∞} (hpq : p ≤ q) (hf : DifferentiableOn ℂ f (ball 0 1)) :
+theorem hardyNorm_mono_exponent {q : ℝ≥0∞} (hpq : p ≤ q) (f : ℂ → ℂ) :
     hardyNorm p f ≤ hardyNorm q f := by
   sorry
 

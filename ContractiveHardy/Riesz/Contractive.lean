@@ -27,8 +27,8 @@ theorem rieszContractive_four_thirds : RieszContractive (4 / 3) 1 := by
   sorry
 
 /-- **Lemma 8.** If Conjecture 4 holds for `r` and `q = 4 (1 - 1 / r) ≥ 1`, then it holds for `q*`.
--/
-theorem lemma8 {r q' : ℝ≥0∞} (hr : 1 ≤ r) (hq : 1 ≤ 4 * (1 - r⁻¹))
+The instance contains the condition `q ≥ 1`. -/
+theorem lemma8 {r q' : ℝ≥0∞}
     [(4 * (1 - r⁻¹)).HolderConjugate q'] (h : Conjecture4At r) : Conjecture4At q' := by
   sorry
 

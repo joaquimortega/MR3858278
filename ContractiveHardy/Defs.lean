@@ -96,7 +96,8 @@ def interpConst (α : ℝ) : ℝ :=
 def superlevel (f : ℂ → ℂ) (l : ℝ) : Set ℂ :=
   {z ∈ ball (0 : ℂ) 1 | l < ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2)}
 
-/-- The function (11): `U_f(α) = ∫ |f|^{2α} (α - 1) (1 - |z|²)^α dμ`. -/
+/-- The function (11): `U_f(α) = ∫ |f|^{2α} (α - 1) (1 - |z|²)^α dμ`.
+This is for `α > 1`: in Lean `uFun f 1 = 0`, while `U_f(1) = ‖f‖²` in the paper. -/
 def uFun (f : ℂ → ℂ) (α : ℝ) : ℝ :=
   ∫ z, ‖f z‖ ^ (2 * α) * ((α - 1) * (1 - ‖z‖ ^ 2) ^ α) ∂mobiusMeasure
 
@@ -137,6 +138,17 @@ def Conjecture1At (p : ℝ) : Prop :=
 
 /-- Conjecture 1: the inequality (3) holds for every `0 < p ≤ 2`. -/
 def Conjecture1 : Prop := ∀ p : ℝ, 0 < p → p ≤ 2 → Conjecture1At p
+
+/-- `f` is an outer function: `f(0) ≠ 0` and `log |f(0)| = ∫ log |f*|`, `f*` the radial limits. -/
+def IsOuter (f : ℂ → ℂ) : Prop :=
+  f 0 ≠ 0 ∧ Integrable (fun t ↦ Real.log ‖radialLimit f t‖) haarAddCircle ∧
+    Real.log ‖f 0‖ = ∫ t, Real.log ‖radialLimit f t‖ ∂haarAddCircle
+
+/-- **Question 1** (an affirmative answer): `U_f' ≤ 0` on `(1, ∞)` for the outer functions `f` with
+`‖f‖_{H²} = 1`. -/
+def Question1 : Prop :=
+  ∀ f : ℂ → ℂ, MemHardy 2 f → IsOuter f → hardyNorm 2 f = 1 →
+    ∀ α : ℝ, 1 < α → deriv (uFun f) α ≤ 0
 
 /-- Conjecture 2: the sharp weak type inequality for the Möbius invariant measure. -/
 def Conjecture2 : Prop :=

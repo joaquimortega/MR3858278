@@ -21,6 +21,16 @@ namespace ContractiveHardy
 
 variable {f : ℂ → ℂ} {α : ℝ}
 
+/-- `|f(z)|² (1 - |z|²)` tends to `0` at the boundary for `f ∈ H²`. -/
+theorem exists_radius_norm_sq_mul_lt (hf : MemHardy 2 f) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r ∈ Ioo (0 : ℝ) 1, ∀ z ∈ ball (0 : ℂ) 1, r ≤ ‖z‖ → ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) < ε := by
+  sorry
+
+/-- The superlevel sets are open. -/
+theorem isOpen_superlevel (hf : DifferentiableOn ℂ f (ball 0 1)) (l : ℝ) :
+    IsOpen (superlevel f l) := by
+  sorry
+
 /-- The formula (12): `U_f` in distributional form. -/
 theorem bergmanNorm_rpow_eq_superlevel (hα : 1 < α) (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1) :
     bergmanNorm (ENNReal.ofReal (2 * α)) α f ^ (2 * α) =
@@ -29,15 +39,15 @@ theorem bergmanNorm_rpow_eq_superlevel (hα : 1 < α) (hf : MemHardy 2 f) (hf1 :
   sorry
 
 /-- **Möbius invariance**: the maximum of `|f(z)|² (1 - |z|²)` can be moved to the origin. -/
-theorem exists_max_at_zero (hf : MemHardy 2 f) (hf0 : hardyNorm 2 f ≠ 0) :
+theorem exists_max_at_zero (hf : MemHardy 2 f) :
     ∃ g : ℂ → ℂ, MemHardy 2 g ∧ hardyNorm 2 g = hardyNorm 2 f ∧
       (∀ z ∈ ball (0 : ℂ) 1, ‖g z‖ ^ 2 * (1 - ‖z‖ ^ 2) ≤ ‖g 0‖ ^ 2) ∧
       ∀ l : ℝ, 0 < l → mobiusMeasure (superlevel g l) = mobiusMeasure (superlevel f l) := by
   sorry
 
-/-- The inequality (14), with `-1` on the other side. -/
-theorem measure_superlevel_add_one_le (hf : MemHardy 2 f)
-    (hmax : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) ≤ ‖f 0‖ ^ 2) {l : ℝ} (hl : 0 < l)
+/-- The inequality (14), with `-1` on the other side. The paper assumes, without loss of generality,
+that `|f(z)|² (1 - |z|²)` is largest at `0`; this is not needed here. -/
+theorem measure_superlevel_add_one_le (hf : MemHardy 2 f) {l : ℝ} (hl : 0 < l)
     (hl0 : l < ‖f 0‖ ^ 2) :
     mobiusMeasure (superlevel f l) + 1 ≤
       ENNReal.ofReal (1 / l) * ∫⁻ t, ENNReal.ofReal (rayMax f l t) ∂haarAddCircle := by
@@ -69,10 +79,16 @@ theorem conjecture2_of_question2 (h : Question2) : Conjecture2 := by
   sorry
 
 /-- The integral in (14) tends to `‖f‖²` as `l → 0`. -/
-theorem tendsto_lintegral_rayMax (hf : MemHardy 2 f) (hf0 : hardyNorm 2 f ≠ 0)
-    (hmax : ∀ z ∈ ball (0 : ℂ) 1, ‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2) ≤ ‖f 0‖ ^ 2) :
+theorem tendsto_lintegral_rayMax (hf : MemHardy 2 f) :
     Tendsto (fun l : ℝ ↦ ∫⁻ t, ENNReal.ofReal (rayMax f l t) ∂haarAddCircle) (𝓝[>] 0)
       (𝓝 (hardyNorm 2 f ^ 2)) := by
+  sorry
+
+/-- The remark after Question 2: if the integral in (14) increases with `1 / l`, then (16) holds. -/
+theorem lintegral_rayMax_le_of_antitoneOn (hf : MemHardy 2 f) {b : ℝ}
+    (h : AntitoneOn (fun l : ℝ ↦ ∫⁻ t, ENNReal.ofReal (rayMax f l t) ∂haarAddCircle) (Ioo 0 b))
+    {l : ℝ} (hl : l ∈ Ioo 0 b) :
+    ∫⁻ t, ENNReal.ofReal (rayMax f l t) ∂haarAddCircle ≤ hardyNorm 2 f ^ 2 := by
   sorry
 
 end ContractiveHardy

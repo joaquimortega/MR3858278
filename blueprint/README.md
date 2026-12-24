@@ -18,7 +18,9 @@ Coefficients ─ Hardy/Basic ─┬─ Hardy/Factorization ─┬─ Bergman/Tra
                                                                 └─ Riesz/Duality (+ Dirichlet) ──────────────┘
 ```
 
+"Conjecture" and "Question" refer to the paper; what is known today is in `NOTEBOOK.md`.
+
 Quoted results that are proved here: Hardy–Littlewood's maximal theorem, F. Riesz's factorization, Fatou, Hardy–Littlewood's inequality (6) with a constant, Marzo–Seip (`L^∞ → H⁴` and the interpolation), M. Riesz, Kolmogorov (20), duality of `H^p`.
-Not formalized: the best constant of Hollenbeck–Verbitsky (quoted, not used), `[H^p,H^q]_θ ≅ H^r` (quoted, not used), Helson's inequality for Dirichlet polynomials (an example of the introduction), the computation with Green's identities at the end of Section 3 (it leads to no statement), the comment that (16) holds for `λ` close to the maximum, Section 5 (numerical experiments).
+Not formalized: the best constant of Hollenbeck–Verbitsky (quoted, not used), `[H^p,H^q]_θ ≅ H^r` (quoted, not used), Helson's inequality for Dirichlet polynomials (an example of the introduction), the computation with Green's identities at the end of Section 3 (it leads to no statement), the comment that (16) holds for `λ` close to 1 (see the notebook), the inequality (19) for the functions `f ∈ L¹(𝕋)` with `Pf ∉ H¹` (a conjecture in the paper), Section 5 (numerical experiments).
 
 Guides: `GUIDE_impl.md`, `GUIDE_review.md`. The statements are frozen at the tag `scaffold-reviewed`.

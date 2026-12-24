@@ -1,15 +1,16 @@
 # B. Bergman spaces, (3)–(7)
 
 ## B1 `Bergman/Basic.lean`
-Polar coordinates: `Complex.lintegral_comp_polarCoord_symm`; the library has `AnalysisToolkit` section "Polar coordinates and radial integrals", look there first. With `s = r²`: `(α-1)∫₀¹(1-s)^{α-2}ds = 1`.
+Polar coordinates: `AnalysisToolkit.setLIntegral_ball_eq_lintegral_circleMap` (`Complex/Polar`; it asks for a measurable function on `ℂ`: use the indicator of the ball; the inner integral is over `Ioc 0 (2π)` and `eLpNorm_circle_eq` identifies it). With `s = r²`: `(α-1)∫₀¹(1-s)^{α-2}ds = 1`.
+* `lintegral_mobiusMeasure_eq`: polar coordinates for the indicator of the ball times `F`.
 * `lintegral_bergmanMeasure_eq`: `dμ = (1-r²)^{-2} r dr dθ/π = 2r(1-r²)^{-2} dr · dθ/2π`, inner integral `M_p(r,f)^p`. `(1-r²)^α(1-r²)^{-2} = (1-r²)^{α-2}` for `r < 1`.
 * `isProbabilityMeasure_bergmanMeasure`: `f = 1`, `p = 1`.
-* `bergmanNorm_eq_lintegral`: `eLpNorm_eq_lintegral_rpow_enorm`, `lintegral_withDensity_eq_lintegral_mul` (the density is measurable; `f` is arbitrary: use the version with an a.e. finite density that needs no measurability of `f`, `lintegral_withDensity_eq_lintegral_mul_non_measurable`).
+* `bergmanNorm_eq_lintegral`: `eLpNorm_eq_lintegral_rpow_eNorm_toReal` (this needs the measurability of `f`), `lintegral_withDensity_eq_lintegral_mul_non_measurable`.
 * `coeffNorm_eq_bergmanNorm`: `α = 1`: `coeffNorm_one_eq_hardyNorm`. `α > 1`: `∫⁻‖f‖² = ∫ 2r(α-1)(1-r²)^{α-2} ∑|a_n|²r^{2n} dr = ∑|a_n|²(α-1)∫₀¹sⁿ(1-s)^{α-2}ds = ∑|a_n|²/c_α(n)` by `inv_binomCoeff_eq_integral`; Tonelli.
 * `bergmanNorm_le_hardyNorm`: the measure `2r(α-1)(1-r²)^{α-2}dr` has mass 1 and `M_p(r,f) ≤ ‖f‖_{H^p}`.
-* `bergmanNorm_le_of_dilate`: `f(ρ_n z) → f(z)`, Fatou (`eLpNorm_lim_le…` for `α > 1`). `α = 1`: `M_p(r,f(ρ_n·)) ≤ K` for each `r`, and `f(ρ_n·) → f` uniformly on the circle of radius `r`.
+* `bergmanNorm_le_of_dilate`: `f(ρ_n z) → f(z)`, Fatou (`MeasureTheory.Lp.eLpNorm_lim_le_liminf_eLpNorm` for `α > 1`). `α = 1`: `M_p(r,f(ρ_n·)) ≤ K` for each `r`, and `f(ρ_n·) → f` uniformly on the circle of radius `r`.
 * `tendsto_bergmanNorm_nhdsGT_one`: `≤` is `bergmanNorm_le_hardyNorm`. Lower bound: for `r₀ < 1`, `∫ ≥ M_p(r₀,f)^p ∫_{r₀}^1 2r(α-1)(1-r²)^{α-2}dr = M_p(r₀,f)^p (1-r₀²)^{α-1} → M_p(r₀,f)^p`. Holds also if `‖f‖ = ∞`.
-* `exists_polynomial_bergmanNorm_sub_lt`: `f(ρ·) → f` in `A^p_α` as `ρ → 1`: pointwise convergence, `‖f(ρ·)‖ ≤ C‖f‖` by monotonicity of the means, and convergence of the norms: `M_p(ρr,f)^p ↑ M_p(r,f)^p`; then Scheffé/Brezis–Lieb (Tau Ceti `MeasureTheory/Integral/BrezisLieb`, `Scheffe`) or Vitali. `f(ρ·)` is a uniform limit of its Taylor polynomials on the closed disc and the measure is finite. For `p < 1` use `‖·‖^p`, which is subadditive.
+* `exists_polynomial_bergmanNorm_sub_lt`: let `f_ρ = f(ρ·)`, `c_p = max(1, 2^{p-1})`. For `r < 1`, `M_p(r,f-f_ρ)^p ≤ c_p(M_p(r,f)^p+M_p(ρr,f)^p) ≤ 2c_pM_p(r,f)^p` (`monotoneOn_eLpNorm_circle`), integrable for `2r(α-1)(1-r²)^{α-2}dr` because `f ∈ A^p_α` (`lintegral_bergmanMeasure_eq`). For fixed `r`, `f_ρ → f` uniformly on the circle of radius `r`. So `‖f-f_ρ‖^p → 0` by dominated convergence in `r` (`tendsto_lintegral_of_dominated_convergence`). `f_ρ` is a uniform limit of its Taylor polynomials on the closed disc and the measure is finite. For `p < 1` use `‖·‖^p`, which is subadditive.
 * `exists_tendsto_bergmanNorm_sub`: `|f(z)|^p ≤ C(K) ‖f‖_{A^p_α}^p` on compact sets `K` (`AnalysisToolkit.norm_rpow_le_circleAverage` integrated in the radius, or area version). So the sequence is uniformly Cauchy on compact sets, with an analytic limit `f`; Fatou gives `‖F_n - f‖ ≤ liminf_m ‖F_n - F_m‖ ≤ ε`.
 
 ## B2 `Bergman/Transfer.lean`

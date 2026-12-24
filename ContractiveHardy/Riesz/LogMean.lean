@@ -49,9 +49,22 @@ theorem logInequality_circle (hf : Integrable f haarAddCircle) {ρ : ℝ} (hρ :
       ∫ t, ‖f t‖ ∂haarAddCircle := by
   sorry
 
-/-- **The inequality (19) holds for every `f ∈ L²(𝕋)`.** This is not in the paper, where (19) is the
-second part of Conjecture 4. -/
-theorem logInequality_of_memLp_two (hf : MemLp f 2 haarAddCircle) : LogInequality f := by
+/-- **The inequality (19) holds for every `f ∈ L¹(𝕋)` with `P f ∈ H¹`.** In the paper (19) is the
+second part of Conjecture 4; Brevig, Llinares and Seip (2024) proved it for all `f ∈ L¹(𝕋)`. -/
+theorem logInequality_of_hardyNorm_one (hf : Integrable f haarAddCircle)
+    (h : hardyNorm 1 (rieszProj f) < ∞) : LogInequality f := by
+  sorry
+
+/-- The inequality (19) holds for every `f ∈ L^r(𝕋)`, `r > 1`. -/
+theorem logInequality_of_memLp {r : ℝ≥0∞} (hr : 1 < r) (hf : MemLp f r haarAddCircle) :
+    LogInequality f := by
+  sorry
+
+/-- For integrable `f` the hypotheses in the definition of `LogInequality` hold if `P f ≠ 0`. -/
+theorem logInequality_iff (hf : Integrable f haarAddCircle) :
+    LogInequality f ↔ (¬ EqOn (rieszProj f) 0 (ball 0 1) →
+      Real.exp (∫ t, Real.log ‖radialLimit (rieszProj f) t‖ ∂haarAddCircle) ≤
+        ∫ t, ‖f t‖ ∂haarAddCircle) := by
   sorry
 
 end ContractiveHardy

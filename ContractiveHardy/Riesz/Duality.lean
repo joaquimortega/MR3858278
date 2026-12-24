@@ -53,13 +53,6 @@ theorem hardyDualNorm_le_dirichletNorm {p : ℝ} (hp : 1 ≤ p) (hp2 : p ≤ 2) 
     (f : ℂ → ℂ) : hardyDualNorm (ENNReal.ofReal p) f ≤ dirichletNorm (2 / p) f := by
   sorry
 
-/-- **The theorem of M. Riesz**: `P` is bounded from `L^q(𝕋)` to `H^q`, `1 < q < ∞`. -/
-theorem exists_hardyNorm_rieszProj_le_mul {q : ℝ} (hq : 1 < q) : ∃ C : ℝ≥0,
-    ∀ g : UnitAddCircle → ℂ, MemLp g (ENNReal.ofReal q) haarAddCircle →
-      hardyNorm (ENNReal.ofReal q) (rieszProj g) ≤ C * eLpNorm g
-        (ENNReal.ofReal q) haarAddCircle := by
-  sorry
-
 /-- (17) holds for `β = 2 (1 - 1 / q)`, `2 ≤ q < ∞`, with a constant. -/
 theorem exists_hardyNorm_le_dirichletNorm {q : ℝ} (hq : 2 ≤ q) : ∃ C : ℝ≥0, ∀ f : ℂ → ℂ,
     DifferentiableOn ℂ f (ball 0 1) →

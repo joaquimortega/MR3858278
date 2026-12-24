@@ -28,13 +28,13 @@ theorem ofReal_uFun (hα : 1 < α) (hf : MemHardy 2 f) :
 /-- For complex `γ` with `re γ > 1`, the integral of `|f|^{2γ} (γ - 1) (1 - |z|²)^γ` is analytic,
 and
 so its real part `U_f(γ)` is harmonic. -/
-theorem differentiableOn_uFun_complex (hf : MemHardy 2 f) (h0 : ∀ z ∈ ball (0 : ℂ) 1, f z ≠ 0) :
+theorem differentiableOn_uFun_complex (hf : MemHardy 2 f) :
     DifferentiableOn ℂ (fun γ : ℂ ↦ ∫ z, ((‖f z‖ ^ 2 : ℝ) : ℂ) ^ γ *
       ((γ - 1) * ((1 - ‖z‖ ^ 2 : ℝ) : ℂ) ^ γ) ∂mobiusMeasure) {γ | 1 < γ.re} := by
   sorry
 
 /-- The derivative of `U_f`. -/
-theorem hasDerivAt_uFun (hα : 1 < α) (hf : MemHardy 2 f) (h0 : ∀ z ∈ ball (0 : ℂ) 1, f z ≠ 0) :
+theorem hasDerivAt_uFun (hα : 1 < α) (hf : MemHardy 2 f) :
     HasDerivAt (uFun f) (∫ z, ‖f z‖ ^ (2 * α) * (1 - ‖z‖ ^ 2) ^ α ∂mobiusMeasure -
       (α - 1) * ∫ z, ‖f z‖ ^ (2 * α) * (1 - ‖z‖ ^ 2) ^ α *
         Real.log (1 / (‖f z‖ ^ 2 * (1 - ‖z‖ ^ 2))) ∂mobiusMeasure) α := by
@@ -45,7 +45,8 @@ theorem uFun_add_le (hα : 1 < α) (hβ : 1 < β) (hf : MemHardy 2 f)
     (h0 : ∀ z ∈ ball (0 : ℂ) 1, f z ≠ 0) : uFun f (α + β) ≤ uFun f α * uFun f β := by
   sorry
 
-/-- `U_f(α + 1) ≤ U_f(α)` if `‖f‖₂ = 1`: the previous inequality for `β = 1`, `U_f(1) = 1`. -/
+/-- `U_f(α + 1) ≤ U_f(α)` if `‖f‖₂ = 1`: the previous inequality for `β = 1`, `U_f(1) = 1`.
+(For `α = β = 1`, `U_f(2) ≤ 1` is `theorem1` with `k = 2`.) -/
 theorem uFun_add_one_le (hα : 1 < α) (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1)
     (h0 : ∀ z ∈ ball (0 : ℂ) 1, f z ≠ 0) : uFun f (α + 1) ≤ uFun f α := by
   sorry
@@ -73,9 +74,17 @@ theorem norm_sq_mul_lt (hf : MemHardy 2 f)
 
 /-- If `f` is not a reproducing kernel, then `U_f` is eventually decreasing. -/
 theorem exists_forall_deriv_uFun_neg (hf : MemHardy 2 f) (hf1 : hardyNorm 2 f = 1)
-    (h0 : ∀ z ∈ ball (0 : ℂ) 1, f z ≠ 0)
     (hk : ¬ ∃ w ∈ ball (0 : ℂ) 1, ∃ c : ℂ, EqOn f (fun z ↦ c / (1 - w * z)) (ball 0 1)) :
     ∃ A : ℝ, ∀ a > A, deriv (uFun f) a < 0 := by
+  sorry
+
+/-- A function that is analytic and without zeros in a neighbourhood of the closed disc is outer. -/
+theorem isOuter_of_analyticOnNhd (hf : AnalyticOnNhd ℂ f (closedBall 0 1))
+    (h0 : ∀ z ∈ closedBall (0 : ℂ) 1, f z ≠ 0) : IsOuter f := by
+  sorry
+
+/-- **An affirmative answer to Question 1 implies Conjecture 1.** -/
+theorem conjecture1_of_question1 (h : Question1) : Conjecture1 := by
   sorry
 
 end ContractiveHardy

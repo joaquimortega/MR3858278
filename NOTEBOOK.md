@@ -5,10 +5,10 @@ O. F. Brevig, J. Ortega-Cerdà, K. Seip, J. Zhao, Funct. Approx. Comment. Math. 
 **Source.** The PDF used is an early offprint of the journal: its header still shows `** (201*), 1–16`, so it is not the version with the final page numbers. Page numbers below are those of the offprint. The TeX used for `fixed/` is arXiv 1706.00738v2; a full comparison with the PDF found the same mathematics, one different word (p. 8, "replacing `f` by `f^α`") and a different front matter.
 
 ## Mistakes and gaps in the paper
-1. **p. 8 and Question 2, p. 9.** `λ < |f(0)|` should be `λ < |f(0)|²`.
+1. **p. 8 and Question 2, p. 9.** `λ < |f(0)|` should be `λ < |f(0)|²`. The same in Section 5 (p. 15): `0 < λ < |g(0)|²`.
 2. **p. 9, proof of Theorem 6.** `x ↦ c^x/x` (`c > 1`) has a *minimum* at `x = 1/log c`, not a maximum. The choice needs `k - 1 ≥ 1`, that is `λ ≥ 1/e`; for smaller `λ` one uses (15).
 3. **p. 10, second Green identity.** The signs of the two integrals of the intermediate line are wrong; the final formula is right (checked numerically).
-4. **p. 12.** The norm of the Riesz projection is `1/sin(π/q)`, not `1/sin(πq)`; the limits are `q → 0⁺`, not `q → 0⁻` (three times).
+4. **p. 12.** The norm of the Riesz projection is `1/sin(π/q)`, not `1/sin(πq)`; the limits are `q → 0⁺`, not `q → 0⁻` (twice).
 5. **p. 14, proof of Theorem 10.** "Conjecture 3 with `r = 4/(4-q)`" should be Conjecture 4, and "Corollary 1" should be Conjecture 1.
 6. **p. 15.** "contractive for `q ≥ 4(1-1/r)`" should be `≤`.
 7. **Lemma 2, equality.** False as stated if some `f_j = 0`, or if `k = 1`. The formal statement has `k ≥ 2` and the alternative `f_j = 0`. "Now obvious" needs an argument (`blueprint/C`).

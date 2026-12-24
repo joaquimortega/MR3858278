@@ -15,5 +15,6 @@ public import ContractiveHardy.UFunction
 public import ContractiveHardy.Dirichlet
 public import ContractiveHardy.Riesz.Basic
 public import ContractiveHardy.Riesz.Contractive
+public import ContractiveHardy.Riesz.Poisson
 public import ContractiveHardy.Riesz.LogMean
 public import ContractiveHardy.Riesz.Duality

@@ -10,7 +10,7 @@ One pass (2026-12-24) by an agent that had not written the proofs, on all the mo
 * `python3 scripts/check_statements.py scaffold-reviewed .`: only the two known changes, `lintegral_bergmanMeasure_eq` and `bergmanNorm_le_of_dilate` (a hypothesis less in each).
 * `scripts/check_constants.sh`: the 116 constants of `ContractiveHardyChallenge.lean` (69 main theorems) are equal to those of the project.
 * `scripts/check_binders.py ContractiveHardy`: nothing to review.
-* No `sorry`, `axiom`, `native_decide` or `set_option` in `ContractiveHardy/`. 20 files, 9075 lines (before the pass: 18 files, 10105 lines).
+* No `sorry`, `axiom`, `native_decide` or `set_option` in `ContractiveHardy/`. 20 files, 9074 lines (before the pass: 18 files, 10105 lines).
 * `scripts/KernelProfile.lean ContractiveHardy TauCeti`: 1276 constants in 13.5 s, no proof that is expensive for the kernel. It needs almost all of the 7 GB of the memory cap.
 
 ## Q1. Library duplicates: changed

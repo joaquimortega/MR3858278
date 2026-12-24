@@ -1,0 +1,534 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Contractive inequalities for Hardy spaces (Brevig, Ortega-Cerdà, Seip, Zhao 2018)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of O. F. Brevig, J. Ortega-Cerdà, K. Seip, J. Zhao,
+    "Contractive inequalities for Hardy spaces", Funct. Approx. Comment. Math. 59 (2018), 41–56 (MR3858278).
+
+    Proved here: all the theorems, lemmas and corollaries of the paper (Carleman's and Burbea's inequalities,
+    the log-convexity of the Bergman norms with the case of equality, the inequality with the constant
+    sqrt(2/(e log 2)), the weak type inequality of Theorem 6, the necessity of the exponents), and the
+    implications between its conjectures and questions. The results that the paper quotes and uses are proved
+    too: the inequality of Hardy and Littlewood with a constant, their maximal theorem, the theorems of
+    F. and M. Riesz and of Kolmogorov, and the contractivity of the Riesz projection from L^infinity to H^4
+    (Marzo and Seip). There is no literature hypothesis.
+
+    Not proved here: the conjectures of the paper (definitions in Lean; for later work on them see
+    NOTEBOOK.md), except the inequality (19) for f in L^r, r > 1; some results that the paper mentions and
+    does not use; the numerical experiments.
+
+    Techniques. The proofs are those of the paper. Outer functions are replaced by the removal of the zeros of
+    the dilations with finite Blaschke products, and the Riesz projection is treated on circles of radius < 1.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    clarifications and simplifications; a corrected version of the paper is fixed/contractive_hardy_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Contractive inequalities for Hardy spaces"
+    authors: ["Ole Fredrik Brevig", "Joaquim Ortega-Cerdà", "Kristian Seip", "Jing Zhao"]
+    id: "doi:10.7169/facm/1680"
+    type: "article"
+    location: "Sections 1-4"
+    relationship: "formalizes"
+    note: >-
+      The source is an early offprint of the journal (pages 1-16), authoritative except for the errors recorded
+      in NOTEBOOK.md. The same text is arXiv:1706.00738v2.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893)."
+  - id: "https://github.com/joaquimortega/MR3240999"
+    relationship: "builds-on"
+    note: "Part of the proof of Kolmogorov's theorem is adapted from it (ContractiveHardy/Riesz/LogMean.lean)."
+
+classification:
+  arxiv: ["math.CV", "math.FA"]
+  msc2020: ["30H10", "30H20", "42A05"]
+
+status:
+  scope: >-
+    Proved: all the numbered results of the paper and the quoted results that it uses. About 9100
+    lines in ContractiveHardy/ (20 files). No sorry, axiom or native_decide; no linter warning with
+    the Mathlib standard set; 69 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "ContractiveHardy.hardyNorm_ofReal_eq_iSup"
+      file: "ContractiveHardy/Hardy/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.bergmanNorm_eq_lintegral"
+      file: "ContractiveHardy/Bergman/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.hasSum_binomCoeff"
+      file: "ContractiveHardy/Coefficients.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.binomCoeff_sum"
+      file: "ContractiveHardy/Coefficients.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.coeffNorm_eq_bergmanNorm"
+      file: "ContractiveHardy/Bergman/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.tendsto_bergmanNorm_nhdsGT_one"
+      file: "ContractiveHardy/Bergman/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_polynomial_bergmanNorm_sub_lt"
+      file: "ContractiveHardy/Bergman/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_tendsto_bergmanNorm_sub"
+      file: "ContractiveHardy/Bergman/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.hardyBergman_iff"
+      file: "ContractiveHardy/Bergman/Transfer.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.forall_coeffNorm_le_iff"
+      file: "ContractiveHardy/Bergman/Transfer.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.conjecture1At_iff"
+      file: "ContractiveHardy/Bergman/Transfer.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lemma2"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lemma2_eq_iff"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.corollary3"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.theorem1"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.conjecture1At_two_div"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.burbea"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.carleman"
+      file: "ContractiveHardy/LogConvex.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lemma4"
+      file: "ContractiveHardy/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.tendsto_interpConst"
+      file: "ContractiveHardy/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.theorem5"
+      file: "ContractiveHardy/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.theorem5_const"
+      file: "ContractiveHardy/Interpolation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.le_of_forall_bergmanNorm_le"
+      file: "ContractiveHardy/Necessity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.half_le_of_forall_hardyNorm_le"
+      file: "ContractiveHardy/Necessity.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.bergmanNorm_rpow_eq_superlevel"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.measure_superlevel_add_one_le"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.theorem6"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_hardyBergman"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_coeffNorm_le"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.conjecture1_of_conjecture2"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.conjecture2_of_question2"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.tendsto_lintegral_rayMax"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lintegral_rayMax_le_of_antitoneOn"
+      file: "ContractiveHardy/WeakType/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.ofReal_uFun"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.differentiableOn_uFun_complex"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.hasDerivAt_uFun"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.uFun_add_le"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.uFun_add_one_le"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.tendsto_uFun_one"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_deriv_uFun_nonpos"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.norm_sq_mul_lt"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_forall_deriv_uFun_neg"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.conjecture1_of_question1"
+      file: "ContractiveHardy/UFunction.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lemma7"
+      file: "ContractiveHardy/Dirichlet.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.conjecture3At_two_mul"
+      file: "ContractiveHardy/Dirichlet.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.rieszContractive_iff_conj"
+      file: "ContractiveHardy/Riesz/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_hardyNorm_rieszProj_le_mul"
+      file: "ContractiveHardy/Riesz/Basic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.marzoSeip"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.rieszContractive_four_thirds"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lemma8"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.lemma8_interval"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.rieszContractive_interpolation"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.rieszContractive_interpolation_dual"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.interpolation_exponent_lt"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.theorem9"
+      file: "ContractiveHardy/Riesz/Contractive.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_hardyNorm_rieszProj_le"
+      file: "ContractiveHardy/Riesz/LogMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.tendsto_hardyNorm_nhdsGT_zero"
+      file: "ContractiveHardy/Riesz/LogMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.logInequality_circle"
+      file: "ContractiveHardy/Riesz/LogMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.logInequality_of_hardyNorm_one"
+      file: "ContractiveHardy/Riesz/LogMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.logInequality_of_memLp"
+      file: "ContractiveHardy/Riesz/LogMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.logInequality_iff"
+      file: "ContractiveHardy/Riesz/LogMean.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_rieszProj_eq_of_hardyDualNorm"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.hardyDualNorm_le_eLpNorm"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.hardyDualNorm_le_hardyNorm"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.iSup_pairing_bergman_eq"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.hardyDualNorm_le_dirichletNorm"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.exists_hardyNorm_le_dirichletNorm"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.not_forall_hardyNorm_le_dirichletNorm"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "ContractiveHardy.theorem10"
+      file: "ContractiveHardy/Riesz/Duality.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, proof documents, merging, the corrected paper.
+        Four independent referee agents reviewed definitions, statements and proof documents before the
+        implementation. Each agent worked in its own git worktree with a memory-capped build wrapper; a script
+        checked at every merge that no reviewed statement changed.
+      cost:
+        wall_time: "about 2.5 hours of work"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Outer functions are used in the paper because they have no zeros; here the zeros of the dilations are
+    removed with finite Blaschke products. Lemma 2: the case of equality needs two or more functions and has the
+    alternative that one of them is zero. The Riesz projection of f in L^1 is an analytic function and its norms
+    are those of H^q. The conjectures are definitions, used as hypotheses only in the implications that the
+    paper proves. NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv4)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation. The main
+    statements are checked by lake comparator against the self-contained ContractiveHardyChallenge.lean.
+
+alignment:
+  namespace: "ContractiveHardy"
+  note: "Definitions: ContractiveHardy/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.

@@ -17,7 +17,7 @@ scripts/check_constants.sh
 scripts/run_comparator.sh
 ```
 
-The third command is a quick comparison of the constants of the two files. The last one runs all the theorems together (12 GB of memory, about 7 minutes). `scripts/KernelProfile.lean` finds the proofs that are expensive for the kernel.
+The third command is a quick comparison of the constants of the two files. The last one runs all the theorems together (12 GB of memory, about 5 minutes). `scripts/KernelProfile.lean` finds the proofs that are expensive for the kernel.
 `lake comparator` needs `bubblewrap`; the wrapper `scripts/bwrap-pkgs` is only needed when `.lake/packages` has symbolic links to directories outside the project.
 
 **What is not in the list.** The lemmas that prepare these theorems: Taylor coefficients, monotonicity and limits of the Hardy norms, removal of the zeros and F. Riesz's factorization, the maximal theorem and Fatou's theorem, the Poisson means of the Riesz projection. They are checked by Lean with the rest of the project.

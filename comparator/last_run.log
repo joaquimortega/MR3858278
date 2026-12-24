@@ -1,0 +1,80 @@
+Resolving dependencies
+Building ContractiveHardyChallenge
+⚠ [18399/18401] Replayed ContractiveHardyChallenge
+warning: ContractiveHardyChallenge.lean:214:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:219:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:247:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:277:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:285:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:290:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:296:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:303:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:335:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:341:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:348:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:376:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:383:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:393:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:399:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:403:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:407:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:411:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:439:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:445:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:449:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:455:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:484:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:490:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:519:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:527:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:534:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:540:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:544:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:550:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:554:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:558:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:564:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:594:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:600:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:606:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:613:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:619:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:624:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:629:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:634:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:640:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:646:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:673:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:681:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:709:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:714:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:742:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:746:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:751:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:756:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:763:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:768:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:773:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:781:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:808:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:815:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:822:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:830:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:835:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:840:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:870:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:876:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:882:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:889:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:895:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:900:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:906:8: declaration uses `sorry`
+warning: ContractiveHardyChallenge.lean:913:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, ContractiveHardy.hardyNorm_ofReal_eq_iSup, ContractiveHardy.bergmanNorm_eq_lintegral, ContractiveHardy.hasSum_binomCoeff, ContractiveHardy.binomCoeff_sum, ContractiveHardy.coeffNorm_eq_bergmanNorm, ContractiveHardy.tendsto_bergmanNorm_nhdsGT_one, ContractiveHardy.exists_polynomial_bergmanNorm_sub_lt, ContractiveHardy.exists_tendsto_bergmanNorm_sub, ContractiveHardy.hardyBergman_iff, ContractiveHardy.forall_coeffNorm_le_iff, ContractiveHardy.conjecture1At_iff, ContractiveHardy.lemma2, ContractiveHardy.lemma2_eq_iff, ContractiveHardy.corollary3, ContractiveHardy.theorem1, ContractiveHardy.conjecture1At_two_div, ContractiveHardy.burbea, ContractiveHardy.carleman, ContractiveHardy.lemma4, ContractiveHardy.tendsto_interpConst, ContractiveHardy.theorem5, ContractiveHardy.theorem5_const, ContractiveHardy.le_of_forall_bergmanNorm_le, ContractiveHardy.half_le_of_forall_hardyNorm_le, ContractiveHardy.bergmanNorm_rpow_eq_superlevel, ContractiveHardy.measure_superlevel_add_one_le, ContractiveHardy.theorem6, ContractiveHardy.exists_hardyBergman, ContractiveHardy.exists_coeffNorm_le, ContractiveHardy.conjecture1_of_conjecture2, ContractiveHardy.conjecture2_of_question2, ContractiveHardy.tendsto_lintegral_rayMax, ContractiveHardy.lintegral_rayMax_le_of_antitoneOn, ContractiveHardy.ofReal_uFun, ContractiveHardy.differentiableOn_uFun_complex, ContractiveHardy.hasDerivAt_uFun, ContractiveHardy.uFun_add_le, ContractiveHardy.uFun_add_one_le, ContractiveHardy.tendsto_uFun_one, ContractiveHardy.exists_deriv_uFun_nonpos, ContractiveHardy.norm_sq_mul_lt, ContractiveHardy.exists_forall_deriv_uFun_neg, ContractiveHardy.conjecture1_of_question1, ContractiveHardy.lemma7, ContractiveHardy.conjecture3At_two_mul, ContractiveHardy.rieszContractive_iff_conj, ContractiveHardy.exists_hardyNorm_rieszProj_le_mul, ContractiveHardy.marzoSeip, ContractiveHardy.rieszContractive_four_thirds, ContractiveHardy.lemma8, ContractiveHardy.lemma8_interval, ContractiveHardy.rieszContractive_interpolation, ContractiveHardy.rieszContractive_interpolation_dual, ContractiveHardy.interpolation_exponent_lt, ContractiveHardy.theorem9, ContractiveHardy.exists_hardyNorm_rieszProj_le, ContractiveHardy.tendsto_hardyNorm_nhdsGT_zero, ContractiveHardy.logInequality_circle, ContractiveHardy.logInequality_of_hardyNorm_one, ContractiveHardy.logInequality_of_memLp, ContractiveHardy.logInequality_iff, ContractiveHardy.exists_rieszProj_eq_of_hardyDualNorm, ContractiveHardy.hardyDualNorm_le_eLpNorm, ContractiveHardy.hardyDualNorm_le_hardyNorm, ContractiveHardy.iSup_pairing_bergman_eq, ContractiveHardy.hardyDualNorm_le_dirichletNorm, ContractiveHardy.exists_hardyNorm_le_dirichletNorm, ContractiveHardy.not_forall_hardyNorm_le_dirichletNorm, ContractiveHardy.theorem10, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from ContractiveHardyChallenge
+Building ContractiveHardySolution
+Build completed successfully (20552 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, ContractiveHardy.hardyNorm_ofReal_eq_iSup, ContractiveHardy.bergmanNorm_eq_lintegral, ContractiveHardy.hasSum_binomCoeff, ContractiveHardy.binomCoeff_sum, ContractiveHardy.coeffNorm_eq_bergmanNorm, ContractiveHardy.tendsto_bergmanNorm_nhdsGT_one, ContractiveHardy.exists_polynomial_bergmanNorm_sub_lt, ContractiveHardy.exists_tendsto_bergmanNorm_sub, ContractiveHardy.hardyBergman_iff, ContractiveHardy.forall_coeffNorm_le_iff, ContractiveHardy.conjecture1At_iff, ContractiveHardy.lemma2, ContractiveHardy.lemma2_eq_iff, ContractiveHardy.corollary3, ContractiveHardy.theorem1, ContractiveHardy.conjecture1At_two_div, ContractiveHardy.burbea, ContractiveHardy.carleman, ContractiveHardy.lemma4, ContractiveHardy.tendsto_interpConst, ContractiveHardy.theorem5, ContractiveHardy.theorem5_const, ContractiveHardy.le_of_forall_bergmanNorm_le, ContractiveHardy.half_le_of_forall_hardyNorm_le, ContractiveHardy.bergmanNorm_rpow_eq_superlevel, ContractiveHardy.measure_superlevel_add_one_le, ContractiveHardy.theorem6, ContractiveHardy.exists_hardyBergman, ContractiveHardy.exists_coeffNorm_le, ContractiveHardy.conjecture1_of_conjecture2, ContractiveHardy.conjecture2_of_question2, ContractiveHardy.tendsto_lintegral_rayMax, ContractiveHardy.lintegral_rayMax_le_of_antitoneOn, ContractiveHardy.ofReal_uFun, ContractiveHardy.differentiableOn_uFun_complex, ContractiveHardy.hasDerivAt_uFun, ContractiveHardy.uFun_add_le, ContractiveHardy.uFun_add_one_le, ContractiveHardy.tendsto_uFun_one, ContractiveHardy.exists_deriv_uFun_nonpos, ContractiveHardy.norm_sq_mul_lt, ContractiveHardy.exists_forall_deriv_uFun_neg, ContractiveHardy.conjecture1_of_question1, ContractiveHardy.lemma7, ContractiveHardy.conjecture3At_two_mul, ContractiveHardy.rieszContractive_iff_conj, ContractiveHardy.exists_hardyNorm_rieszProj_le_mul, ContractiveHardy.marzoSeip, ContractiveHardy.rieszContractive_four_thirds, ContractiveHardy.lemma8, ContractiveHardy.lemma8_interval, ContractiveHardy.rieszContractive_interpolation, ContractiveHardy.rieszContractive_interpolation_dual, ContractiveHardy.interpolation_exponent_lt, ContractiveHardy.theorem9, ContractiveHardy.exists_hardyNorm_rieszProj_le, ContractiveHardy.tendsto_hardyNorm_nhdsGT_zero, ContractiveHardy.logInequality_circle, ContractiveHardy.logInequality_of_hardyNorm_one, ContractiveHardy.logInequality_of_memLp, ContractiveHardy.logInequality_iff, ContractiveHardy.exists_rieszProj_eq_of_hardyDualNorm, ContractiveHardy.hardyDualNorm_le_eLpNorm, ContractiveHardy.hardyDualNorm_le_hardyNorm, ContractiveHardy.iSup_pairing_bergman_eq, ContractiveHardy.hardyDualNorm_le_dirichletNorm, ContractiveHardy.exists_hardyNorm_le_dirichletNorm, ContractiveHardy.not_forall_hardyNorm_le_dirichletNorm, ContractiveHardy.theorem10, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from ContractiveHardySolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!

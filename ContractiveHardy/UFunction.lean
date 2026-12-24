@@ -919,7 +919,6 @@ private lemma hardyBergman_two_of_question1 (h : Question1) (hα : 1 < α) : Har
   have h2 : ENNReal.ofReal 2 = 2 := ENNReal.ofReal_ofNat 2
   rw [h2] at hf
   rw [ENNReal.coe_one, ENNReal.one_rpow, one_mul, h2]
-  have hα0 : 0 < 2 * α := by linarith
   by_cases hf0 : EqOn f 0 (ball 0 1)
   · have hb : bergmanNorm (ENNReal.ofReal (2 * α)) α f = 0 := by
       rw [bergmanNorm, ite_eq_right hα.ne']
@@ -929,7 +928,7 @@ private lemma hardyBergman_two_of_question1 (h : Question1) (hα : 1 < α) : Har
     rw [hb]
     exact zero_le
   obtain ⟨ρ, hρ, hρ1, hρ0⟩ := exists_seq_radius hf.differentiableOn hf0
-  refine bergmanNorm_le_of_dilate hα.le hα0 hf.differentiableOn hρ hρ1 fun n ↦ ?_
+  refine bergmanNorm_le_of_dilate hα.le hf.differentiableOn hρ hρ1 fun n ↦ ?_
   obtain ⟨g, hg, hg0, hle, heq⟩ := exists_zeroFree_majorant hf.differentiableOn (hρ n) (hρ0 n)
   have hgd : DifferentiableOn ℂ g (ball 0 1) := hg.differentiableOn.mono ball_subset_closedBall
   have hgn : hardyNorm 2 g ≤ hardyNorm 2 f := by

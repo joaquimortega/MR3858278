@@ -42,7 +42,7 @@ theorem bergmanNorm_le_of_exponent {s β : ℝ} (hs : 0 < s) (hβ : 1 ≤ β) (h
       simp [bergmanNorm, hardyNorm]
     simp [h0]
   obtain ⟨ρ, hρ, hρ1, hρ0⟩ := exists_seq_radius hf.differentiableOn hf0
-  refine bergmanNorm_le_of_dilate hβ (mul_pos hp' hs) hf.differentiableOn hρ hρ1 fun n ↦ ?_
+  refine bergmanNorm_le_of_dilate hβ hf.differentiableOn hρ hρ1 fun n ↦ ?_
   obtain ⟨g, hg, hg0, hle, heq⟩ :=
     exists_zeroFree_majorant hf.differentiableOn (hρ n) (hρ0 n)
   obtain ⟨G, hG, hGg⟩ := exists_norm_eq_rpow_closedBall hg hg0 (p' / p)

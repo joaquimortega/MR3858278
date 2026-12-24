@@ -21,8 +21,6 @@ norm of `A²_α`, the comparison with the Hardy norms, density of the polynomial
   pointwise convergence is enough, uniform convergence is not used.
 * Point evaluations (for completeness) come from the sub-mean-value inequality on discs for the area
   measure.
-* `lintegral_bergmanMeasure_eq` does not use `1 < α`, and `bergmanNorm_le_of_dilate` does not use
-  `0 < p`. The statements are frozen, so the linter reports the two unused variables.
 -/
 
 open MeasureTheory Metric Set Filter Topology AddCircle
@@ -185,8 +183,7 @@ private lemma eLpNorm_rpow_eq_lintegral {X : Type*} [MeasurableSpace X] {μ : Me
     ENNReal.toReal_ofReal hp.le, one_div, ENNReal.rpow_inv_rpow hp.ne']
 
 /-- The Bergman norm in polar coordinates. -/
-theorem lintegral_bergmanMeasure_eq (hα : 1 < α) (hp : 0 < p)
-    (hf : DifferentiableOn ℂ f (ball 0 1)) :
+theorem lintegral_bergmanMeasure_eq (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 1)) :
     ∫⁻ z, ‖f z‖ₑ ^ p ∂bergmanMeasure α =
       ∫⁻ r in Ioo (0 : ℝ) 1, ENNReal.ofReal (2 * r * ((α - 1) * (1 - r ^ 2) ^ (α - 2))) *
         eLpNorm (fun t : UnitAddCircle ↦ f (r * toCircle t))
@@ -310,7 +307,7 @@ theorem coeffNorm_eq_bergmanNorm (hα : 1 ≤ α) (hf : DifferentiableOn ℂ f (
   have hm := aestronglyMeasurable_bergmanMeasure α hf
   rw [bergmanNorm, ite_eq_right hα'.ne', coeffNorm, h2,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp) ENNReal.ofReal_ne_top hm,
-    ENNReal.toReal_ofReal zero_le_two, lintegral_bergmanMeasure_eq hα' two_pos hf]
+    ENNReal.toReal_ofReal zero_le_two, lintegral_bergmanMeasure_eq two_pos hf]
   congr 1
   set w : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (2 * r * ((α - 1) * (1 - r ^ 2) ^ (α - 2)))
   have hw : Measurable w := by fun_prop
@@ -335,7 +332,7 @@ theorem bergmanNorm_le_hardyNorm (hα : 1 ≤ α) (hp : 0 < p) (hf : Differentia
   set H := hardyNorm (ENNReal.ofReal p) f
   rw [bergmanNorm, ite_eq_right hα'.ne', ← ENNReal.rpow_le_rpow_iff hp,
     eLpNorm_rpow_eq_lintegral (aestronglyMeasurable_bergmanMeasure α hf) hp,
-    lintegral_bergmanMeasure_eq hα' hp hf]
+    lintegral_bergmanMeasure_eq hp hf]
   calc _ ≤ ∫⁻ r in Ioo (0 : ℝ) 1,
         ENNReal.ofReal (2 * r * ((α - 1) * (1 - r ^ 2) ^ (α - 2))) * H ^ p := by
         refine setLIntegral_mono' measurableSet_Ioo fun r hr ↦ ?_
@@ -347,7 +344,7 @@ theorem bergmanNorm_le_hardyNorm (hα : 1 ≤ α) (hp : 0 < p) (hf : Differentia
         simp
 
 /-- The Bergman norms of the dilations tend to the Bergman norm; here, the lower bound. -/
-theorem bergmanNorm_le_of_dilate (hα : 1 ≤ α) (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 1))
+theorem bergmanNorm_le_of_dilate (hα : 1 ≤ α) (hf : DifferentiableOn ℂ f (ball 0 1))
     {ρ : ℕ → ℝ} (hρ : ∀ n, ρ n ∈ Ioo (0 : ℝ) 1) (hρ1 : Tendsto ρ atTop (𝓝 1)) {K : ℝ≥0∞}
     (h : ∀ n, bergmanNorm (ENNReal.ofReal p) α (fun z ↦ f (ρ n * z)) ≤ K) :
     bergmanNorm (ENNReal.ofReal p) α f ≤ K := by
@@ -396,7 +393,7 @@ theorem tendsto_bergmanNorm_nhdsGT_one (hp : 0 < p) (hf : DifferentiableOn ℂ f
   refine hα.trans_le ?_
   rw [bergmanNorm, ite_eq_right h1.ne', ← ENNReal.rpow_le_rpow_iff hp,
     eLpNorm_rpow_eq_lintegral (aestronglyMeasurable_bergmanMeasure α hf) hp,
-    lintegral_bergmanMeasure_eq h1 hp hf, ENNReal.mul_rpow_of_nonneg _ _ hp.le, one_div,
+    lintegral_bergmanMeasure_eq hp hf, ENNReal.mul_rpow_of_nonneg _ _ hp.le, one_div,
     ENNReal.rpow_inv_rpow hp.ne', ← lintegral_radial_weight h1 hr₀', mul_comm,
     ← lintegral_mul_const _ (by fun_prop)]
   refine le_trans (setLIntegral_mono' measurableSet_Ioo fun r hr ↦ ?_)
@@ -487,7 +484,7 @@ private lemma tendsto_lintegral_circle_sub_dilate (hf : DifferentiableOn ℂ f (
     rwa [sub_self, eNorm_zero, ENNReal.zero_rpow_of_pos hp] at h3
 
 /-- The dilations of a function of `A^p_α` converge to it in the norm. -/
-private lemma tendsto_lintegral_sub_dilate (hα : 1 < α) (hp : 0 < p)
+private lemma tendsto_lintegral_sub_dilate (hp : 0 < p)
     (hf : DifferentiableOn ℂ f (ball 0 1)) (hfin : ∫⁻ z, ‖f z‖ₑ ^ p ∂bergmanMeasure α ≠ ∞)
     {ρ : ℕ → ℝ} (hρ : ∀ n, ρ n ∈ Ioo (0 : ℝ) 1) (hρ1 : Tendsto ρ atTop (𝓝 1)) :
     Tendsto (fun n ↦ ∫⁻ z, ‖f z - f (ρ n * z)‖ₑ ^ p ∂bergmanMeasure α) atTop (𝓝 0) := by
@@ -535,7 +532,7 @@ private lemma tendsto_lintegral_sub_dilate (hα : 1 < α) (hp : 0 < p)
     exact hbound n r hr
   · rw [lintegral_const_mul' _ _ (by finiteness)]
     simp only [w, hM]
-    rw [← lintegral_bergmanMeasure_eq hα hp hf]
+    rw [← lintegral_bergmanMeasure_eq hp hf]
     exact ENNReal.mul_ne_top (by finiteness) hfin
   · refine (ae_restrict_mem measurableSet_Ioo).mono fun r hr ↦ ?_
     simpa using ENNReal.Tendsto.const_mul (hlim r hr) (Or.inr ENNReal.ofReal_ne_top) (a := w r)
@@ -600,7 +597,7 @@ theorem exists_polynomial_bergmanNorm_sub_lt (hα : 1 < α) (hp : 0 < p)
     rw [← eLpNorm_rpow_eq_lintegral hmf hp, ← hnorm]
     exact ENNReal.rpow_ne_top_of_nonneg hp.le hf.bergmanNorm_lt_top.ne
   have h1 : Tendsto (fun n ↦ eLpNorm (fun z ↦ f z - f (ρ n * z)) P μ) atTop (𝓝 0) := by
-    have h := (tendsto_lintegral_sub_dilate hα hp hfd hfin hρ hρ1).ennrpow_const (1 / p)
+    have h := (tendsto_lintegral_sub_dilate hp hfd hfin hρ hρ1).ennrpow_const (1 / p)
     rw [ENNReal.zero_rpow_of_pos (one_div_pos.2 hp)] at h
     refine h.congr fun n ↦ ?_
     rw [← hμ, ← eLpNorm_rpow_eq_lintegral (hmf.fun_sub (hm n)) hp, one_div,
